@@ -75,7 +75,7 @@ export default function Focus() {
       </Rise>
       <Rise delay={60} style={{ alignItems: "center", paddingVertical: 10, gap: 6 }}>
         <Ring size={240} stroke={12} continuous value={(left / total) * 100} delay={0} color={mode === "focus" ? t.ink : t.good} label={`${mm} minutes ${ss} seconds left`}>
-          <T v="display" style={{ fontSize: 56, letterSpacing: -1 }}>{mm}:{ss}</T>
+          <T v="score" style={{ fontSize: 56, letterSpacing: -1 }}>{mm}:{ss}</T>
           <T v="small" muted>{MODES[mode].label}</T>
         </Ring>
         <View style={{ flexDirection: "row", gap: 6, marginTop: 8 }}>

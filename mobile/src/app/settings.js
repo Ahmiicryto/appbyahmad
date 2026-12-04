@@ -57,10 +57,10 @@ export default function Settings() {
               return (
                 <Tap key={c.key} onPress={() => save({ theme: c.key })} accessibilityRole="radio" accessibilityState={{ checked: sel }} accessibilityLabel={c.label} style={{ flex: 1 }}>
                   <Glass radius={16} border={sel ? t.ink : undefined} strong={!sel} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 56, padding: 10, borderWidth: 1.5, backgroundColor: sel ? t.soft : t.s2 }}>
-                    <View style={{ width: 30, height: 30, borderRadius: 10, backgroundColor: c.hex }} />
+                    <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: c.deep, borderWidth: 6, borderColor: c.hex }} />
                     <View>
                       <T v="small" style={{ fontWeight: "800" }}>{c.label}</T>
-                      <T v="tiny" muted>{c.hex}</T>
+                      <T v="tiny" muted>{c.key === "female" ? "Maroon, burgundy and soft rose" : "Deep navy and glacier blue"}</T>
                     </View>
                   </Glass>
                 </Tap>

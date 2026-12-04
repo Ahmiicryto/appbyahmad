@@ -1,6 +1,6 @@
 import { View } from "react-native";
 import { Icon } from "../../components/icons";
-import { Card, Chevron, Icon3D, Rise, Screen, SectionTitle, T, Tap } from "../../components/ui";
+import { Card, Chevron, Icon3D, Rise, Screen, SectionTitle, T, Tap, Em } from "../../components/ui";
 import { useTheme } from "../../lib/AppContext";
 import { useAppConfig } from "../../lib/appConfig";
 import { go } from "../../lib/nav";
@@ -30,7 +30,7 @@ export default function Life() {
   return (
     <Screen tabBar>
       <Rise style={{ gap: 2 }}>
-        <T v="h1">Life</T>
+        <T v="h1">Your <Em>life.</Em></T>
         <T v="small" muted>Every area of your life, connected to your daily plan.</T>
       </Rise>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>

@@ -1,10 +1,13 @@
+import { FONT } from "../../theme/fonts";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { AiError } from "../../components/AiCard";
 import { Icon } from "../../components/icons";
-import { Card, Glass, GlassBackground, T, TAB_BAR_SPACE, Tap } from "../../components/ui";
+import { Card, Glass, GlassBackground, T, TAB_BAR_SPACE, Tap, Em } from "../../components/ui";
+import { Lumi } from "../../components/Lumi";
+import { alpha } from "../../theme/themes";
 import { api } from "../../lib/api";
 import { useApp, useTheme } from "../../lib/AppContext";
 import { useAppConfig } from "../../lib/appConfig";
@@ -73,7 +76,7 @@ export default function Assistant() {
       <View style={{ flex: 1, backgroundColor: t.bg }}>
         <GlassBackground />
         <SafeAreaView edges={["top"]} style={{ flex: 1, padding: 18, gap: 12 }}>
-          <T v="h1">Coach</T>
+          <T v="h1">Chat with <Em>Lumi.</Em></T>
           <Card><T v="h3">Coming soon</T><T muted>Your AI coach isn't available yet. We'll let you know when it's ready.</T></Card>
         </SafeAreaView>
       </View>
@@ -88,12 +91,12 @@ export default function Assistant() {
         <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
           <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 18, paddingTop: 6, paddingBottom: 10, gap: 10 }}>
             <View style={{ flex: 1 }}>
-              <T v="h1">Coach</T>
+              <T v="h1">Chat with <Em>Lumi.</Em></T>
               <T v="small" muted>Knows your goals, tasks and how your week is going.</T>
             </View>
             {messages?.length ? (
               <Tap onPress={clear} accessibilityRole="button" accessibilityLabel="Clear conversation" hitSlop={8}>
-                <Glass radius={12} style={{ width: 40, height: 40, alignItems: "center", justifyContent: "center" }}><Icon name="refresh" color={t.text} size={18} /></Glass>
+                <View style={{ width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: t.line, backgroundColor: t.s1, alignItems: "center", justifyContent: "center" }}><Icon name="refresh" color={t.text} size={18} /></View>
               </Tap>
             ) : null}
           </View>
@@ -109,10 +112,8 @@ export default function Assistant() {
             {empty && (
               <View style={{ flex: 1, justifyContent: "flex-end", gap: 10 }}>
                 <View style={{ alignItems: "center", gap: 8, marginBottom: 12 }}>
-                  <View style={{ width: 56, height: 56, borderRadius: 18, backgroundColor: t.acc, borderWidth: 1, borderColor: t.pbd, alignItems: "center", justifyContent: "center" }}>
-                    <Icon name="sparkles" color={t.onAcc} size={26} />
-                  </View>
-                  <T v="h2" style={{ textAlign: "center" }}>{profile?.name ? `How can I help, ${profile.name.split(" ")[0]}?` : "How can I help?"}</T>
+                  <Lumi size={72} smile />
+                  <T v="h1" style={{ textAlign: "center", fontSize: 24, marginTop: 8 }}>{profile?.name ? <>How can I help, <Em>{profile.name.split(" ")[0]}?</Em></> : <>How can I <Em>help?</Em></>}</T>
                   <T v="small" muted style={{ textAlign: "center", maxWidth: 290, lineHeight: 19 }}>Ask about your goals, your week, or what to do next. Answers are based on your own data.</T>
                 </View>
                 {STARTERS.map((s) => (
@@ -131,7 +132,7 @@ export default function Assistant() {
             {sending && (
               <View style={{ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 6 }}>
                 <ActivityIndicator size="small" color={t.ink} />
-                <T v="small" muted>Coach is thinking…</T>
+                <T v="small" muted>Lumi is thinking…</T>
               </View>
             )}
             {error ? <Card highlight={t.line}><AiError error={error} /></Card> : null}
@@ -139,20 +140,21 @@ export default function Assistant() {
           </ScrollView>
 
           <View style={{ paddingHorizontal: 14, paddingBottom: TAB_BAR_SPACE - 18, paddingTop: 6 }}>
-            <Glass radius={22} strong style={{ flexDirection: "row", alignItems: "flex-end", paddingLeft: 16, paddingRight: 6, paddingVertical: 6, gap: 8 }}>
+            <Glass radius={28} style={{ flexDirection: "row", alignItems: "flex-end", paddingLeft: 8, paddingRight: 7, paddingVertical: 7, gap: 10, backgroundColor: t.chat, borderColor: t.line }}>
+              <View style={{ paddingBottom: 3 }}><Lumi size={34} float={false} /></View>
               <TextInput
                 value={text}
                 onChangeText={setText}
-                placeholder="Ask your coach…"
-                placeholderTextColor={t.muted}
+                placeholder="Chat with Lumi..."
+                placeholderTextColor={alpha(t.onChat, 0.6)}
                 multiline
                 maxLength={2000}
                 accessibilityLabel="Message to your coach"
-                style={[{ flex: 1, minHeight: 40, maxHeight: 120, color: t.text, fontSize: 16, paddingTop: 10, paddingBottom: 10 }, Platform.OS === "web" && { outlineStyle: "none" }]}
+                style={[{ flex: 1, minHeight: 40, maxHeight: 120, color: t.onChat, fontSize: 16, fontFamily: FONT.regular, paddingTop: 10, paddingBottom: 10 }, Platform.OS === "web" && { outlineStyle: "none" }]}
               />
               <Tap onPress={() => send()} disabled={!text.trim() || sending} accessibilityRole="button" accessibilityLabel="Send"
-                style={{ width: 40, height: 40, borderRadius: 14, backgroundColor: text.trim() && !sending ? t.acc : t.track, alignItems: "center", justifyContent: "center" }}>
-                <Icon name="arrowUp" color={text.trim() && !sending ? t.onAcc : t.muted} size={18} strokeWidth={2.2} />
+                style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: text.trim() && !sending ? t.pop : alpha(t.onChat, 0.12), alignItems: "center", justifyContent: "center" }}>
+                <Icon name="arrowUp" color={text.trim() && !sending ? t.onPop : alpha(t.onChat, 0.6)} size={18} strokeWidth={2.2} />
               </Tap>
             </Glass>
             {usage && usage.limit <= 50 ? (
@@ -170,7 +172,7 @@ function Bubble({ m }) {
   const mine = m.role === "user";
   if (mine) {
     return (
-      <View style={{ alignSelf: "flex-end", maxWidth: "84%", backgroundColor: t.acc, borderRadius: 20, borderBottomRightRadius: 6, paddingHorizontal: 14, paddingVertical: 10, borderWidth: 1, borderColor: t.pbd }}>
+      <View style={{ alignSelf: "flex-end", maxWidth: "84%", backgroundColor: t.acc, borderRadius: 20, borderBottomRightRadius: 6, paddingHorizontal: 14, paddingVertical: 10 }}>
         <T color={t.onAcc} style={{ lineHeight: 22 }}>{m.content}</T>
       </View>
     );

@@ -91,4 +91,14 @@ export function AppProvider({ children }) {
 }
 
 export const useApp = () => useContext(AppContext);
-export const useTheme = () => useContext(AppContext).theme;
+
+// Lets a screen render in a fixed palette (e.g. the photo-backed sign-in is always dark).
+const ThemeOverride = createContext(null);
+export function ThemeScope({ theme, children }) {
+  return <ThemeOverride.Provider value={theme}>{children}</ThemeOverride.Provider>;
+}
+export function useTheme() {
+  const scoped = useContext(ThemeOverride);
+  const app = useContext(AppContext);
+  return scoped || app.theme;
+}

@@ -15,7 +15,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#040212",
+        "backgroundColor": "#0D1B26",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -27,7 +27,7 @@
       "output": "single",
       "name": "Elauxi",
       "shortName": "Elauxi",
-      "themeColor": "#040212",
+      "themeColor": "#0D1B26",
       "description": "Your Everyday Superpower."
     },
     "scheme": "elauxi",
@@ -49,7 +49,7 @@
           "image": "./assets/splash-icon.png",
           "imageWidth": 220,
           "resizeMode": "contain",
-          "backgroundColor": "#040212"
+          "backgroundColor": "#0D1B26"
         }
       ]
     ],
@@ -57,6 +57,6 @@
       "apiUrl": "https://appbyahmad-production.up.railway.app"
     },
     "description": "Elauxi — Your Everyday Superpower. Goals, daily plans, journal and an AI coach in one app.",
-    "backgroundColor": "#040212"
+    "backgroundColor": "#0D1B26"
   }
 }

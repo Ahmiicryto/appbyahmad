@@ -1,7 +1,7 @@
 import { router } from "expo-router";
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, View } from "react-native";
-import { Button, Chip, Field, Header, Ring, Rise, Screen, T } from "../../components/ui";
+import { Button, Chip, Field, Header, Ring, Rise, Screen, T, Em } from "../../components/ui";
 import { api } from "../../lib/api";
 import { useTheme } from "../../lib/AppContext";
 
@@ -46,7 +46,7 @@ export default function NewGoal() {
       <Screen>
         <Header title="New goal" />
         <Rise style={{ gap: 6 }}>
-          <T v="h1">What is your goal?</T>
+          <T v="h1">What is your <Em>goal?</Em></T>
         </Rise>
         <Rise delay={60} style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
           {EXAMPLES.map((e) => (

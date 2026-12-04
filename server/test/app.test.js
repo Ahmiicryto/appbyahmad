@@ -57,6 +57,13 @@ describe("profile / onboarding", () => {
     assert.equal(r.body.profile.onboarded, true);
   });
 
+  test("focus areas from sign-up are saved, de-duplicated and validated", async () => {
+    const { auth } = await signup();
+    const r = await api().patch("/api/profile").set(auth).send({ name: "Hamza", focus_areas: ["fitness", "wellbeing", "fitness"] }).expect(200);
+    assert.deepEqual(r.body.profile.focus_areas, ["fitness", "wellbeing"]);
+    await api().patch("/api/profile").set(auth).send({ focus_areas: ["juggling"] }).expect(400);
+  });
+
   test("unknown fields and bad values are rejected", async () => {
     const { auth } = await signup();
     await api().patch("/api/profile").set(auth).send({ role: "admin" }).expect(400);
@@ -83,6 +90,25 @@ describe("goals, tasks and today", () => {
     const after = await api().get("/api/today").set(auth).expect(200);
     assert.equal(after.body.done, 1);
     assert.ok(after.body.lifeScore.score > 0);
+  });
+
+  test("Today carries the streak, weekly change and Life Overview for Home", async () => {
+    const { auth } = await signup();
+    const empty = await api().get("/api/today").set(auth).expect(200);
+    assert.deepEqual(empty.body.streak, { count: 0, week: [false, false, false, false, false, false, false] });
+    assert.equal(empty.body.lifeScore.delta, 0);
+    assert.deepEqual(empty.body.overview, { fitness: null, money: null, goals: null, wellbeing: null });
+
+    await api().post("/api/goals").set(auth).send({ title: "Lose 7 kg", target: "75 kg" }).expect(201);
+    const today = await api().get("/api/today").set(auth).expect(200);
+    await api().patch(`/api/tasks/${today.body.tasks[0].id}`).set(auth).send({ done: true }).expect(200);
+    const after = await api().get("/api/today").set(auth).expect(200);
+    assert.equal(after.body.streak.count, 1);
+    assert.equal(after.body.streak.week[6], true);
+    assert.ok(after.body.lifeScore.delta > 0);
+    assert.equal(typeof after.body.overview.goals, "number");
+    assert.equal(typeof after.body.overview.fitness, "number");
+    assert.equal(after.body.overview.money, null);
   });
 
   test("free plan allows one active goal; pausing frees the slot", async () => {

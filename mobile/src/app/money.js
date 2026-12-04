@@ -1,3 +1,4 @@
+import { FONT } from "../theme/fonts";
 import { useState } from "react";
 import { KeyboardAvoidingView, Modal, Platform, ScrollView, TextInput, View } from "react-native";
 import { Bar, Button, Card, Chevron, ErrorBox, Field, Header, Icon3D, IconButton, Loading, Rise, Screen, SectionTitle, Segmented, T, Tap } from "../components/ui";
@@ -77,8 +78,8 @@ export default function Money() {
       <Rise delay={40}>
         <Card style={{ gap: 12 }}>
           <View>
-            <T v="tiny" muted style={{ letterSpacing: 1.2 }}>BALANCE THIS MONTH</T>
-            <T v="display" color={data.net_cents < 0 ? t.bad : t.text}>{fmt(data.net_cents)}</T>
+            <T v="tiny" color={t.sub}>Balance this month</T>
+            <T v="score" color={data.net_cents < 0 ? t.bad : t.text}>{fmt(data.net_cents)}</T>
           </View>
           <View style={{ flexDirection: "row", gap: 8 }}>
             <Mini icon="trend" tone="green" label="Income" value={fmt(data.income_cents)} />
@@ -214,7 +215,7 @@ function AddSheet({ open, currency, categories, onClose, onSaved }) {
           keyboardType="decimal-pad"
           autoFocus
           accessibilityLabel="Amount"
-          style={[{ fontSize: 40, fontWeight: "800", color: t.text, minWidth: 120, textAlign: "center" }, Platform.OS === "web" && { outlineStyle: "none" }]}
+          style={[{ fontSize: 40, fontFamily: FONT.bold, color: t.text, minWidth: 120, textAlign: "center" }, Platform.OS === "web" && { outlineStyle: "none" }]}
         />
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>

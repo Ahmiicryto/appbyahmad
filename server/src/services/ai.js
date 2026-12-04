@@ -104,7 +104,7 @@ export async function userContext(userId) {
     today,
     weekday: new Date(`${today}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" }),
     profile: p
-      ? { name: p.name, occupation: p.occupation, aspiration: p.aspiration, self_word: p.self_word, units: p.units, currency: p.currency, timezone: p.timezone }
+      ? { name: p.name, occupation: p.occupation, aspiration: p.aspiration, self_word: p.self_word, focus_areas: p.focus_areas, units: p.units, currency: p.currency, timezone: p.timezone }
       : null,
     life_score: score,
     active_goals: goals,

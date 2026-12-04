@@ -6,7 +6,7 @@ import * as WebBrowser from "expo-web-browser";
 import { useEffect, useMemo, useState } from "react";
 import { Linking, Platform, View } from "react-native";
 import { Icon } from "../components/icons";
-import { Button, Card, ErrorBox, Glass, Header, IconTile, Loading, Pill, Rise, Screen, Segmented, T, Tap } from "../components/ui";
+import { Button, Card, ErrorBox, Glass, Header, IconTile, Loading, Pill, Rise, Screen, Segmented, T, Tap, Em } from "../components/ui";
 import { api } from "../lib/api";
 import { useApp, useTheme } from "../lib/AppContext";
 import { useAppConfig } from "../lib/appConfig";
@@ -187,7 +187,7 @@ export default function Premium() {
         <View style={{ width: 60, height: 60, borderRadius: 20, backgroundColor: t.acc, borderWidth: 1, borderColor: t.pbd, alignItems: "center", justifyContent: "center", marginBottom: 4 }}>
           <Icon name="crown" color={t.onAcc} size={28} />
         </View>
-        <T v="h1" style={{ textAlign: "center" }}>{user?.isPremium ? "You're on Premium" : "Unlock your full life plan"}</T>
+        <T v="h1" style={{ textAlign: "center" }}>{user?.isPremium ? <>You're on <Em>Premium.</Em></> : <>Unlock your full <Em>life plan.</Em></>}</T>
         <T muted style={{ textAlign: "center", lineHeight: 21, maxWidth: 320 }}>
           {user?.isPremium
             ? "Thanks for supporting the app. Every feature is unlocked."

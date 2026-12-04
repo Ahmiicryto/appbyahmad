@@ -1,6 +1,6 @@
 import { go } from "../../lib/nav";
 import { View } from "react-native";
-import { Bar, Button, Card, ErrorBox, Loading, Rise, Screen, T, Tap } from "../../components/ui";
+import { Bar, Button, Card, ErrorBox, Loading, Rise, Screen, T, Tap, Em } from "../../components/ui";
 import { useTheme } from "../../lib/AppContext";
 import { useLoad } from "../../lib/useLoad";
 import { Icon } from "../../components/icons";
@@ -19,7 +19,7 @@ export default function Goals() {
     <Screen tabBar>
       <Rise style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
         <View>
-          <T v="h1">Goals</T>
+          <T v="h1">Your <Em>goals.</Em></T>
           <T v="small" muted>{active} active · {goals.length - active} other</T>
         </View>
         <Button title="New goal" icon="plus" small onPress={() => go("/goal/new")} />

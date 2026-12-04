@@ -3,7 +3,7 @@ import { useCallback, useState } from "react";
 import { View } from "react-native";
 import { AiCard, AiError, AiThinking } from "../../components/AiCard";
 import { Icon } from "../../components/icons";
-import { Button, Card, ErrorBox, Loading, Ring, Rise, Screen, SectionTitle, T, Tap } from "../../components/ui";
+import { Button, Card, ErrorBox, Loading, Ring, Rise, Screen, SectionTitle, T, Tap, Em } from "../../components/ui";
 import { getWeeklyReview, makeWeeklyReview } from "../../lib/ai";
 import { useTheme } from "../../lib/AppContext";
 import { useAppConfig } from "../../lib/appConfig";
@@ -21,15 +21,15 @@ export default function Progress() {
   return (
     <Screen tabBar>
       <Rise style={{ gap: 2 }}>
-        <T v="h1">Progress</T>
+        <T v="h1">Your <Em>progress.</Em></T>
         <T v="small" muted>Last 7 days</T>
       </Rise>
 
       <Rise delay={50}>
         <Card style={{ alignItems: "center", gap: 12, paddingVertical: 22 }}>
           <Ring size={168} stroke={12} value={lifeScore.score / 10} label={`Life Score ${lifeScore.score} of 1000`}>
-            <T v="tiny" muted style={{ letterSpacing: 1.4 }}>LIFE SCORE</T>
-            <T v="display" style={{ fontSize: 40, letterSpacing: -1 }}>{lifeScore.score}</T>
+            <T v="tiny" color={t.sub}>Life Score</T>
+            <T v="score" style={{ fontSize: 40, letterSpacing: -1 }}>{lifeScore.score}</T>
           </Ring>
           <T v="small" muted style={{ textAlign: "center", maxWidth: 280, lineHeight: 19 }}>Measures progress and consistency only. It's never a judgement of you.</T>
         </Card>
@@ -74,7 +74,7 @@ function Stat({ icon, label, value, color }) {
         <Icon name={icon} color={color} size={16} />
         <T v="small" muted style={{ fontWeight: "600" }}>{label}</T>
       </View>
-      <T v="h1" style={{ fontSize: 28 }}>{value}<T v="h3" muted>%</T></T>
+      <T v="score" style={{ fontSize: 28 }}>{value}<T v="h3" muted>%</T></T>
       <View style={{ height: 5, borderRadius: 3, backgroundColor: t.track, overflow: "hidden" }}>
         <View style={{ width: `${Math.max(0, Math.min(100, value))}%`, height: 5, borderRadius: 3, backgroundColor: color }} />
       </View>
@@ -134,12 +134,13 @@ function WeeklyReview() {
 }
 
 function List({ title, icon, items, color }) {
+  const t = useTheme();
   if (!items?.length) return null;
   return (
     <View style={{ gap: 6 }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
         <Icon name={icon} color={color} size={14} strokeWidth={2.2} />
-        <T v="tiny" muted style={{ letterSpacing: 1, textTransform: "uppercase" }}>{title}</T>
+        <T v="tiny" color={t.sub}>{title}</T>
       </View>
       {items.map((x, i) => (
         <View key={i} style={{ flexDirection: "row", gap: 8 }}>

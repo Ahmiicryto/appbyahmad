@@ -26,7 +26,7 @@ export function AnnouncementBanner({ style }) {
       style={[{ flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: look.bg, paddingVertical: 8, paddingLeft: 12, paddingRight: 4 }, style]}
     >
       <Icon name={{ info: "megaphone", success: "check", warning: "alert" }[a.level] ?? "megaphone"} color={look.text} size={18} />
-      <T accessibilityRole="alert" v="small" color={look.text} style={{ flex: 1, fontWeight: "700" }}>{a.text}</T>
+      <T accessibilityRole="alert" v="small" color={look.text} style={{ flex: 1, fontWeight: "600" }}>{a.text}</T>
       <Tap
         onPress={() => setDismissed(a.text)}
         accessibilityRole="button"
@@ -34,7 +34,7 @@ export function AnnouncementBanner({ style }) {
         hitSlop={8}
         style={{ width: 36, height: 36, alignItems: "center", justifyContent: "center" }}
       >
-        <T v="h2" color={look.text}>×</T>
+        <Icon name="x" color={look.text} size={16} />
       </Tap>
     </Glass>
   );

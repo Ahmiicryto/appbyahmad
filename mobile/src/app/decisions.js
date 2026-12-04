@@ -104,7 +104,7 @@ export default function Decisions() {
             <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
               <Icon3D name="trophy" tone="amber" size={38} />
               <View style={{ flex: 1 }}>
-                <T v="tiny" muted style={{ letterSpacing: 1 }}>{close ? "TOO CLOSE TO CALL" : "BEST FIT"}</T>
+                <T v="tiny" muted style={{ fontWeight: "600" }}>{close ? "Too close to call" : "Best fit"}</T>
                 <T v="h2">{close ? `${results[0].name} ≈ ${results[1].name}` : winner.name}</T>
               </View>
             </View>

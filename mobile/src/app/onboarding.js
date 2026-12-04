@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
-import { Button, Card, Field, Glass, Overline, Ring, Rise, Screen, Segmented, T, Tap } from "../components/ui";
+import { Button, Card, Em, Field, Glass, Overline, Ring, Rise, Screen, Segmented, T, Tap } from "../components/ui";
 import { useApp, useTheme } from "../lib/AppContext";
 
 const GENDERS = [
-  { gender: "male", theme: "male", label: "Male", sub: "Steel blue", sw: ["#8299B7", "#8299B7"] },
-  { gender: "female", theme: "female", label: "Female", sub: "Plum", sw: ["#582C38", "#582C38"] },
-  { gender: "unspecified", theme: "neutral", label: "Prefer not to say", sub: "Starts with steel blue", sw: ["#8299B7", "#582C38"] }
+  { gender: "male", theme: "male", label: "Male", sub: "Glacier", sw: ["#0D1B26", "#B4D5E7"] },
+  { gender: "female", theme: "female", label: "Female", sub: "Maroon", sw: ["#430D20", "#DEB5B6"] },
+  { gender: "unspecified", theme: "neutral", label: "Prefer not to say", sub: "Starts with Glacier", sw: ["#193242", "#702638"] }
 ];
 const APPEARANCES = [
   { value: "auto", label: "Auto", icon: "contrast" },
@@ -17,12 +17,12 @@ const APPEARANCES = [
 const STEPS = 4;
 
 export default function Onboarding() {
-  const { updateProfile, setPreviewTheme, setPreviewAppearance, themeKey, appearance } = useApp();
+  const { profile, updateProfile, setPreviewTheme, setPreviewAppearance, themeKey, appearance } = useApp();
   const t = useTheme();
   const [step, setStep] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
-  const [f, setF] = useState({ name: "", gender: null, birth_date: "", height_cm: "", weight_kg: "", occupation: "", self_word: "", aspiration: "" });
+  const [f, setF] = useState({ name: profile?.name || "", gender: null, birth_date: "", height_cm: "", weight_kg: "", occupation: "", self_word: "", aspiration: "" });
   const set = (k) => (v) => setF((s) => ({ ...s, [k]: v }));
 
   const canNext = [f.name.trim().length > 0, Boolean(f.gender), true, true][step];
@@ -69,14 +69,14 @@ export default function Onboarding() {
         {step === 0 && (
           <Rise key="s0" style={{ gap: 14 }}>
             <Overline>Tell us about you</Overline>
-            <T v="h1">What should we call you?</T>
+            <T v="h1">What should we{"\n"}call <Em>you?</Em></T>
             <Field label="Your name" value={f.name} onChangeText={set("name")} autoFocus autoComplete="name" textContentType="givenName" onSubmitEditing={() => canNext && next()} />
           </Rise>
         )}
 
         {step === 1 && (
           <Rise key="s1" style={{ gap: 12 }}>
-            <T v="h1">Make it yours</T>
+            <T v="h1">Make it <Em>yours.</Em></T>
             <T muted>Pick a color and how the app looks. You can change both anytime in Settings.</T>
             <Overline>Your color</Overline>
             <View accessibilityRole="radiogroup" style={{ gap: 8 }}>
@@ -92,7 +92,7 @@ export default function Onboarding() {
                         setPreviewTheme(g.theme);
                       }}
                     >
-                      <Glass radius={20} border={sel ? t.ink : undefined} style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 64, padding: 12, borderWidth: 1.5, backgroundColor: sel ? t.soft : t.s1 }}>
+                      <Glass radius={20} border={sel ? t.ink : undefined} style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 64, padding: 12, borderWidth: 1.5, backgroundColor: sel ? t.soft : t.card }}>
                         <View style={{ width: 40, height: 40, borderRadius: 12, overflow: "hidden", flexDirection: "row", transform: [{ rotate: "45deg" }, { scale: 0.85 }] }}>
                           <View style={{ flex: 1, backgroundColor: g.sw[0] }} />
                           <View style={{ flex: 1, backgroundColor: g.sw[1] }} />
@@ -122,7 +122,7 @@ export default function Onboarding() {
                 </Ring>
                 <View style={{ flex: 1, gap: 4 }}>
                   <Overline>Live preview</Overline>
-                  <T style={{ fontWeight: "800" }}>{f.name ? `Good morning, ${f.name.trim()}` : "Good morning"}</T>
+                  <T v="h3" serif style={{ fontSize: 19 }}>{f.name ? `Good morning, ${f.name.trim()}.` : "Good morning."}</T>
                   <T v="small" muted>3 priorities waiting for you</T>
                 </View>
               </Card>
@@ -146,7 +146,7 @@ export default function Onboarding() {
         {step === 3 && (
           <Rise key="s3" style={{ gap: 14 }}>
             <Overline>Last step</Overline>
-            <T v="h1">Where you are, and where you want to go</T>
+            <T v="h1">Where you are, and where you want to <Em>go.</Em></T>
             <Field label="What do you do for a living?" value={f.occupation} onChangeText={set("occupation")} placeholder="Designer" />
             <Field label="Describe yourself in one word" value={f.self_word} onChangeText={set("self_word")} placeholder="Driven" />
             <Field label="What do you want to become?" value={f.aspiration} onChangeText={set("aspiration")} placeholder="A founder with a profitable business" />

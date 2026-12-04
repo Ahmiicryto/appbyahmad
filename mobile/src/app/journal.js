@@ -1,3 +1,4 @@
+import { FONT } from "../theme/fonts";
 import { useState } from "react";
 import { TextInput, View } from "react-native";
 import { AiCard, AiError, AiThinking } from "../components/AiCard";
@@ -83,7 +84,7 @@ export default function Journal() {
             placeholder="Write freely. Only you can see this."
             placeholderTextColor={t.muted}
             accessibilityLabel="Today's entry"
-            style={{ minHeight: 120, color: t.text, fontSize: 16, lineHeight: 24, textAlignVertical: "top" }}
+            style={{ minHeight: 120, color: t.text, fontSize: 16, lineHeight: 24, fontFamily: FONT.regular, textAlignVertical: "top" }}
           />
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 6, flex: 1 }}>

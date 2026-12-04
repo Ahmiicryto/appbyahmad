@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { Animated, Platform, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../lib/AppContext";
+import { alpha } from "../theme/themes";
 import { T, Tap, WEB_GLASS } from "./ui";
 
 // Floating frosted pill tab bar. Used as <Tabs tabBar={(p) => <GlassTabBar {...p} />}>.
@@ -15,14 +16,14 @@ export function GlassTabBar({ state, descriptors, navigation, emitter, navigateT
     <View pointerEvents="box-none" style={{ position: "absolute", left: 14, right: 14, bottom: Math.max(insets.bottom, 12) + 4 }}>
       <View
         style={{
-          height: 66,
-          borderRadius: 28,
+          height: 68,
+          borderRadius: 34,
           borderWidth: 1,
           borderColor: t.line,
           overflow: "hidden",
-          backgroundColor: t.dark ? "rgba(18,24,34,0.72)" : "rgba(255,255,255,0.72)",
-          shadowColor: "#000",
-          shadowOpacity: t.dark ? 0.45 : 0.14,
+          backgroundColor: alpha(t.dark ? t.card : t.s2, 0.92),
+          shadowColor: t.dark ? "#000" : t.text,
+          shadowOpacity: t.dark ? 0.4 : 0.1,
           shadowRadius: 24,
           shadowOffset: { width: 0, height: 10 },
           elevation: 12,
@@ -30,7 +31,7 @@ export function GlassTabBar({ state, descriptors, navigation, emitter, navigateT
         }}
       >
         {Platform.OS === "ios" && <BlurView intensity={40} tint={t.dark ? "dark" : "light"} style={StyleSheet.absoluteFill} />}
-        <View style={{ flex: 1, flexDirection: "row", padding: 6, gap: 2 }} accessibilityRole="tablist">
+        <View style={{ flex: 1, flexDirection: "row", padding: 6, gap: 4 }} accessibilityRole="tablist">
           {state.routes.map((route, index) => {
             const { options } = descriptors[route.key];
             const focused = state.index === index;
@@ -63,10 +64,10 @@ function Tab({ focused, onPress, label, color, children }) {
   }, [a, focused]);
   return (
     <Tap onPress={onPress} accessibilityRole="tab" accessibilityState={{ selected: focused }} accessibilityLabel={label} style={{ flex: 1 }}>
-      <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 2, borderRadius: 22 }}>
-        <Animated.View style={[StyleSheet.absoluteFill, { borderRadius: 22, backgroundColor: t.soft, opacity: a, transform: [{ scale: a.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] }) }] }]} />
+      <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 2, borderRadius: 28 }}>
+        <Animated.View style={[StyleSheet.absoluteFill, { borderRadius: 28, backgroundColor: t.soft, opacity: a, transform: [{ scale: a.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] }) }] }]} />
         <Animated.View style={{ transform: [{ translateY: a.interpolate({ inputRange: [0, 1], outputRange: [1, -1] }) }, { scale: a.interpolate({ inputRange: [0, 1], outputRange: [1, 1.08] }) }] }}>{children}</Animated.View>
-        <T v="tiny" color={color} style={{ fontSize: 10.5, fontWeight: "800" }} numberOfLines={1}>{label}</T>
+        <T v="tiny" color={color} style={{ fontSize: 10.5, lineHeight: 13, fontWeight: focused ? "700" : "500" }} numberOfLines={1}>{label}</T>
       </View>
     </Tap>
   );

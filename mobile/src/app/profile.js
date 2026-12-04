@@ -149,7 +149,7 @@ export default function Profile() {
                   <Icon name="crown" color={t.onAcc} size={22} />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <T v="tiny" color={t.ink} style={{ letterSpacing: 1, textTransform: "uppercase", fontWeight: "800" }}>Your plan</T>
+                  <T v="tiny" color={t.ink} style={{ fontWeight: "600" }}>Your plan</T>
                   <T v="h3">{user?.isPremium ? "Premium" : "Free"}</T>
                   <T v="small" muted>
                     {user?.isPremium
@@ -208,7 +208,7 @@ export default function Profile() {
       {rows.map((g, gi) => (
         <Rise key={g.title} delay={180 + gi * 60}>
           <Card style={{ gap: 0, paddingVertical: 10 }}>
-            <T v="tiny" muted style={{ letterSpacing: 1.2, textTransform: "uppercase", fontWeight: "800", marginBottom: 2 }}>{g.title}</T>
+            <T v="tiny" muted style={{ fontWeight: "600", marginBottom: 2 }}>{g.title}</T>
             {g.items.map(([e, label, value, onPress], i) => (
               <Tap key={label} onPress={onPress} accessibilityRole="button" style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 54, opacity: pressed ? 0.7 : 1, borderBottomWidth: i === g.items.length - 1 ? 0 : StyleSheet.hairlineWidth, borderColor: t.line })}>
                 <IconTile name={e} />

@@ -9,6 +9,7 @@ import { AppProvider, useApp } from "../lib/AppContext";
 import { AppConfigProvider, useAppConfig } from "../lib/appConfig";
 import { AppErrorBoundary, installGlobalErrorHandler } from "../lib/errorReporting";
 import { usePushRegistration } from "../lib/push";
+import { useAppFonts } from "../theme/fonts";
 
 installGlobalErrorHandler();
 
@@ -31,6 +32,7 @@ function Navigation() {
   const app = useApp();
   const segments = useSegments();
   const { config, updateRequired } = useAppConfig();
+  const fontsReady = useAppFonts();
   usePushRegistration(app.signedIn && app.onboarded);
 
   useEffect(() => {
@@ -45,14 +47,14 @@ function Navigation() {
     }
   }, [app.loading, app.signedIn, app.onboarded, segments]);
 
-  if (app.loading) return <Loading />;
+  if (app.loading || !fontsReady) return <Loading />;
   // Shown on top of the navigator (never instead of it), so redirects keep a mounted router.
   const blocked = updateRequired ? "update" : config.maintenance?.on && app.user?.role !== "admin" ? "maintenance" : null;
   const t = app.theme;
   return (
     <>
       <StatusBar style={t.dark ? "light" : "dark"} />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: t.bg }, animation: "slide_from_right", animationDuration: 280, gestureEnabled: true, fullScreenGestureEnabled: true }}>
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: t.bg }, animation: "slide_from_right", animationDuration: 320, gestureEnabled: true, fullScreenGestureEnabled: true }}>
         <Stack.Screen name="(tabs)" options={{ animation: "fade" }} />
         <Stack.Screen name="(auth)" options={{ animation: "fade" }} />
         <Stack.Screen name="onboarding" options={{ animation: "fade" }} />

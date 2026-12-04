@@ -1,3 +1,4 @@
+import { FONT } from "../theme/fonts";
 import { useState } from "react";
 import { Modal, TextInput, View } from "react-native";
 import { Icon } from "../components/icons";
@@ -155,7 +156,7 @@ function WriteSheet({ open, today, onClose, onSaved }) {
           placeholder={PROMPTS[new Date().getDate() % PROMPTS.length]}
           placeholderTextColor={t.muted}
           accessibilityLabel="Letter"
-          style={{ minHeight: 130, maxHeight: 220, color: t.text, fontSize: 15, lineHeight: 22, textAlignVertical: "top", padding: 12, borderRadius: 14, backgroundColor: t.s2 }}
+          style={{ minHeight: 130, maxHeight: 220, color: t.text, fontSize: 15, lineHeight: 22, fontFamily: FONT.regular, textAlignVertical: "top", padding: 12, borderRadius: 14, backgroundColor: t.s1 }}
         />
         <T v="small" muted style={{ fontWeight: "600" }}>Open on {unlock ? nice(unlock) : "…"}</T>
         <View style={{ flexDirection: "row", gap: 6 }}>

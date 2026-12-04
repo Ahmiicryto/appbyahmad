@@ -142,9 +142,9 @@ function Player({ workout, onFinish }) {
       <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 10 }}>
         {resting ? (
           <>
-            <T v="tiny" muted style={{ letterSpacing: 1.4 }}>REST</T>
+            <T v="h3" serif muted>Rest</T>
             <Ring size={190} stroke={10} continuous value={(left / Math.max(1, totalForPhase)) * 100} delay={0} label={`${left} seconds of rest`}>
-              <T v="display" style={{ fontSize: 52 }}>{left}</T>
+              <T v="score" style={{ fontSize: 56 }}>{left}</T>
             </Ring>
             <T v="small" muted>Next up</T>
             <Glass radius={16} style={{ flexDirection: "row", alignItems: "center", gap: 10, padding: 8, paddingRight: 14 }}>
@@ -161,11 +161,11 @@ function Player({ workout, onFinish }) {
             <T v="h1" style={{ textAlign: "center" }}>{ex?.name}</T>
             {block.seconds ? (
               <View style={{ flexDirection: "row", alignItems: "baseline", gap: 4 }}>
-                <T v="display" style={{ fontSize: 48 }}>{left}</T><T v="h3" muted>sec</T>
+                <T v="score" style={{ fontSize: 50 }}>{left}</T><T v="h3" muted>sec</T>
               </View>
             ) : (
               <View style={{ flexDirection: "row", alignItems: "baseline", gap: 4 }}>
-                <T v="display" style={{ fontSize: 48 }}>{block.reps}</T><T v="h3" muted>reps</T>
+                <T v="score" style={{ fontSize: 50 }}>{block.reps}</T><T v="h3" muted>reps</T>
               </View>
             )}
             <T v="small" muted style={{ textAlign: "center", paddingHorizontal: 24 }}>{ex?.tips?.[0]}</T>

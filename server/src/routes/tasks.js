@@ -2,7 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { one, query } from "../db/pool.js";
 import { requireAuth } from "../lib/auth.js";
-import { isYmd, todayIn } from "../lib/dates.js";
+import { addDays, isYmd, todayIn } from "../lib/dates.js";
 import { badRequest, notFound } from "../lib/errors.js";
 import { lifeScore } from "../services/lifeScore.js";
 import { getProfile } from "./profile.js";
@@ -29,15 +29,59 @@ tasksRouter.get("/today", async (req, res) => {
     "SELECT id, title, category, progress FROM goals WHERE user_id = $1 AND status = 'active' ORDER BY created_at",
     [req.user.id]
   );
+  const [score, lastWeek] = await Promise.all([lifeScore(req.user.id, day), lifeScore(req.user.id, addDays(day, -7))]);
   res.json({
     date: day,
     name: profile?.name ?? null,
     tasks,
     done: tasks.filter((t) => t.done_at).length,
     goals,
-    lifeScore: await lifeScore(req.user.id, day)
+    lifeScore: { ...score, delta: score.score - lastWeek.score },
+    streak: await taskStreak(req.user.id, day),
+    overview: await lifeOverview(req.user.id, day, goals)
   });
 });
+
+// Days in a row with at least one finished task. Alive if today isn't done yet but yesterday was.
+// `week` is the last 7 days, oldest first, for the streak dots on Home.
+async function taskStreak(userId, day) {
+  const { rows } = await query(
+    `SELECT DISTINCT due_date::text AS d FROM tasks
+      WHERE user_id = $1 AND done_at IS NOT NULL AND due_date > $2::date - 400 AND due_date <= $2::date`,
+    [userId, day]
+  );
+  const days = new Set(rows.map((r) => r.d));
+  let d = days.has(day) ? day : addDays(day, -1);
+  let count = 0;
+  while (days.has(d)) {
+    count++;
+    d = addDays(d, -1);
+  }
+  return { count, week: Array.from({ length: 7 }, (_, i) => days.has(addDays(day, i - 6))) };
+}
+
+// Four 0-10 scores for Home's Life Overview. null = nothing tracked yet in that area.
+async function lifeOverview(userId, day, goals) {
+  const avg = (list) => (list.length ? Math.round(list.reduce((n, g) => n + g.progress, 0) / list.length / 10) : null);
+  const w = await one(
+    `SELECT count(*) FILTER (WHERE day > $2::date - 7)::int AS week, count(*)::int AS ever
+       FROM workout_logs WHERE user_id = $1`,
+    [userId, day]
+  );
+  const h = await one(
+    `SELECT (SELECT count(*)::int FROM habits WHERE user_id = $1 AND NOT archived) AS habits,
+            (SELECT count(*)::int FROM habit_checks c JOIN habits x ON x.id = c.habit_id
+              WHERE x.user_id = $1 AND NOT x.archived AND c.day > $2::date - 7 AND c.day <= $2::date) AS checks`,
+    [userId, day]
+  );
+  const fitnessGoals = goals.filter((g) => g.category === "fitness");
+  return {
+    fitness: w.ever ? Math.min(10, Math.round((w.week / 4) * 10)) : avg(fitnessGoals),
+    money: avg(goals.filter((g) => g.category === "money")),
+    goals: avg(goals),
+    wellbeing: h.habits ? Math.min(10, Math.round((h.checks / (h.habits * 7)) * 10)) : null
+  };
+}
 
 const TaskCreate = z.object({
   title: z.string().trim().min(1).max(200),

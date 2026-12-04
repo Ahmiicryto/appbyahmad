@@ -22,6 +22,7 @@ const Avatar = z
   )
   .nullable()
   .optional();
+export const FOCUS_AREAS = ["fitness", "finances", "productivity", "health", "growth", "focus", "balance", "career", "wellbeing", "habits", "goals"];
 const ProfileUpdate = z
   .object({
     name: text(80),
@@ -40,6 +41,7 @@ const ProfileUpdate = z
     phone: z.string().trim().max(32).regex(/^[0-9+()\-.\s]*$/, "Use numbers, spaces and + ( ) - only.").nullable().optional(),
     country: text(60),
     appearance: z.enum(["auto", "light", "dark"]).optional(),
+    focus_areas: z.array(z.enum(FOCUS_AREAS)).max(FOCUS_AREAS.length).transform((a) => [...new Set(a)]).optional(),
     complete_onboarding: z.boolean().optional()
   })
   .strict();

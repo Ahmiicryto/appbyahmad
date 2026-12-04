@@ -109,7 +109,7 @@ function HabitRow({ habit: h, onToggle, onEdit }) {
       </Tap>
       <Tap guard={350} onPress={onToggle} accessibilityRole="checkbox" accessibilityState={{ checked: h.done_today }} accessibilityLabel={h.title} hitSlop={8}>
         <View style={{ width: 40, height: 40, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: h.done_today ? TONES[h.tone]?.[1] ?? t.acc : "transparent", borderWidth: 2, borderColor: h.done_today ? "transparent" : t.muted }}>
-          {h.done_today ? <Icon name="check" color="#FFFFFF" size={20} strokeWidth={2.8} /> : null}
+          {h.done_today ? <Icon name="check" color={t.dark ? "#0D1B26" : "#FFFFFF"} size={20} strokeWidth={2.8} /> : null}
         </View>
       </Tap>
     </Card>

@@ -2,7 +2,7 @@ import { go } from "../lib/nav";
 import { ActivityIndicator, View } from "react-native";
 import { useTheme } from "../lib/AppContext";
 import { isAiOff, isUpgradeError } from "../lib/ai";
-import { Icon } from "./icons";
+import { Lumi } from "./Lumi";
 import { Button, Glass, T } from "./ui";
 
 // Frame for AI results: a subtle accent edge and a "Coach" label so AI content is always recognisable.
@@ -11,10 +11,8 @@ export function AiCard({ title, children, action, style }) {
   return (
     <Glass radius={22} border={t.pbd} style={[{ padding: 16, gap: 10 }, style]}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-        <View style={{ width: 26, height: 26, borderRadius: 9, backgroundColor: t.acc, alignItems: "center", justifyContent: "center" }}>
-          <Icon name="sparkles" color={t.onAcc} size={14} strokeWidth={2} />
-        </View>
-        <T v="small" style={{ fontWeight: "700", flex: 1 }}>{title}</T>
+        <Lumi size={28} float={false} />
+        <T v="h3" style={{ flex: 1 }}>{title}</T>
         {action}
       </View>
       {children}
