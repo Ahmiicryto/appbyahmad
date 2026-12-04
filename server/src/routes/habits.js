@@ -15,9 +15,55 @@ const MAX_HABITS = 20;
 
 const today = async (userId) => todayIn((await one("SELECT timezone FROM profiles WHERE user_id = $1", [userId]))?.timezone || "UTC");
 
+const weekday = (ymd) => new Date(`${ymd}T12:00:00Z`).getUTCDay();
+
+// Streak and rates count only the days a habit is due, so a Mon/Wed/Fri habit isn't broken by Tuesday.
+export function habitStats(days, checks, today) {
+  const due = (d) => days.includes(weekday(d));
+  let d = today;
+  // Today doesn't break the streak until it's over.
+  if (!checks.has(d)) d = addDays(d, -1);
+  let streak = 0;
+  for (let i = 0; i < 400; i++, d = addDays(d, -1)) {
+    if (!due(d)) continue;
+    if (!checks.has(d)) break;
+    streak++;
+  }
+  const window = (n) => Array.from({ length: n }, (_, i) => addDays(today, -i)).filter(due);
+  const rate = (n) => {
+    const w = window(n);
+    return w.length ? Math.round((w.filter((x) => checks.has(x)).length / w.length) * 100) : 0;
+  };
+  let best = 0;
+  let run = 0;
+  for (let i = 400; i >= 0; i--) {
+    const x = addDays(today, -i);
+    if (!due(x)) continue;
+    if (checks.has(x)) best = Math.max(best, ++run);
+    else if (x !== today) run = 0;
+  }
+  return {
+    streak,
+    best_streak: best,
+    due_today: due(today),
+    done_today: checks.has(today),
+    // Last 7 days oldest first: true done · false missed · null not due.
+    last7: Array.from({ length: 7 }, (_, i) => {
+      const x = addDays(today, i - 6);
+      return checks.has(x) ? true : due(x) ? false : null;
+    }),
+    rate7: rate(7),
+    rate30: rate(30),
+    total: checks.size
+  };
+}
+
 async function list(userId) {
   const day = await today(userId);
-  const { rows: habits } = await query("SELECT id, title, icon, tone, position, created_at FROM habits WHERE user_id = $1 AND NOT archived ORDER BY position, created_at", [userId]);
+  const { rows: habits } = await query(
+    "SELECT id, title, icon, tone, position, days, reminder_time, created_at FROM habits WHERE user_id = $1 AND NOT archived ORDER BY position, created_at",
+    [userId]
+  );
   if (!habits.length) return { day, habits: [] };
   const { rows: checks } = await query(
     "SELECT habit_id, day::text AS d FROM habit_checks WHERE habit_id = ANY($1) AND day > $2::date - 400",
@@ -25,20 +71,7 @@ async function list(userId) {
   );
   const byHabit = new Map(habits.map((h) => [h.id, new Set()]));
   for (const c of checks) byHabit.get(c.habit_id)?.add(c.d);
-  return {
-    day,
-    habits: habits.map((h) => {
-      const set = byHabit.get(h.id);
-      let d = set.has(day) ? day : addDays(day, -1);
-      let streak = 0;
-      while (set.has(d)) {
-        streak++;
-        d = addDays(d, -1);
-      }
-      const last7 = Array.from({ length: 7 }, (_, i) => set.has(addDays(day, i - 6)));
-      return { ...h, done_today: set.has(day), streak, last7, rate30: Math.round((Array.from({ length: 30 }, (_, i) => set.has(addDays(day, -i))).filter(Boolean).length / 30) * 100) };
-    })
-  };
+  return { day, habits: habits.map((h) => ({ ...h, ...habitStats(h.days, byHabit.get(h.id), day) })) };
 }
 
 habitsRouter.get("/", async (req, res) => res.json(await list(req.user.id)));
@@ -46,20 +79,24 @@ habitsRouter.get("/", async (req, res) => res.json(await list(req.user.id)));
 const HabitBody = z.object({
   title: z.string().trim().min(1, "Give it a name.").max(60),
   icon: z.enum(ICONS).default("check"),
-  tone: z.enum(TONES).default("violet")
+  tone: z.enum(TONES).default("violet"),
+  days: z.array(z.number().int().min(0).max(6)).min(1, "Pick at least one day.").max(7).transform((d) => [...new Set(d)].sort()).default([0, 1, 2, 3, 4, 5, 6]),
+  reminder_time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use HH:MM.").nullable().default(null)
 }).strict();
 
 habitsRouter.post("/", async (req, res) => {
   const b = HabitBody.parse(req.body ?? {});
   const { n } = await one("SELECT count(*)::int AS n FROM habits WHERE user_id = $1 AND NOT archived", [req.user.id]);
   if (n >= MAX_HABITS) throw badRequest(`You can track up to ${MAX_HABITS} habits. Archive one first.`, "habit_limit");
-  await query("INSERT INTO habits (user_id, title, icon, tone, position) VALUES ($1, $2, $3, $4, $5)", [req.user.id, b.title, b.icon, b.tone, n]);
+  await query("INSERT INTO habits (user_id, title, icon, tone, position, days, reminder_time) VALUES ($1, $2, $3, $4, $5, $6, $7)", [req.user.id, b.title, b.icon, b.tone, n, b.days, b.reminder_time]);
   track(req.user.id, "habit.created");
   res.status(201).json(await list(req.user.id));
 });
 
 habitsRouter.patch("/:id", async (req, res) => {
-  const b = HabitBody.partial().extend({ archived: z.boolean().optional() }).strict().parse(req.body ?? {});
+  // .partial() keeps defaults, so drop keys the request didn't send.
+  const parsed = HabitBody.partial().extend({ archived: z.boolean().optional() }).strict().parse(req.body ?? {});
+  const b = Object.fromEntries(Object.entries(parsed).filter(([k]) => k in (req.body ?? {})));
   const keys = Object.keys(b);
   if (!keys.length) throw badRequest("Nothing to change.");
   const r = await one(

@@ -6,8 +6,10 @@ import { decrypt, encrypt } from "../lib/crypto.js";
 import { notFound } from "../lib/errors.js";
 import { track } from "../services/activity.js";
 import { AiUnavailable, COACH_STYLE, addDays, askStructured, askText, requireAi, usageToday, userContext } from "../services/ai.js";
-import { builtinDayPlan, builtinReply, builtinReview } from "../services/builtinCoach.js";
-import { EXERCISES, EXERCISE_IDS, FOCUSES, LEVELS, byId, templateWorkout } from "../services/exercises.js";
+import { builtinDayPlan, builtinReply } from "../services/builtinCoach.js";
+import { buildWeeklyReport, weekStart, weeklyStats } from "../services/weeklyReport.js";
+import { todayIn } from "../lib/dates.js";
+import { EQUIPMENT, FOCUSES, LEVELS, availableFor, byId, templateWorkout } from "../services/exercises.js";
 
 export const aiRouter = Router();
 aiRouter.use(requireAuth);
@@ -16,7 +18,7 @@ const HISTORY = 20; // messages sent back to the model per turn
 
 // "ai" when an AI provider can answer; "builtin" when none is set up (the built-in coach answers instead).
 // The daily limit still applies to AI answers (402/429 pass through).
-async function coachMode(user) {
+export async function coachMode(user) {
   try {
     await requireAi(user);
     return "ai";
@@ -26,34 +28,54 @@ async function coachMode(user) {
   }
 }
 // Provider outages fall back to the built-in coach instead of showing an error.
-const isOutage = (err) => ["ai_failed", "ai_busy", "ai_unavailable"].includes(err?.code);
-const adminNotice = (user, mode) =>
+export const isOutage = (err) => ["ai_failed", "ai_busy", "ai_unavailable"].includes(err?.code);
+export const adminNotice = (user, mode) =>
   mode === "builtin" && user.role === "admin" ? "Built-in coach answered. Add an AI provider key in Admin → Settings → AI provider for full AI answers." : null;
 
 aiRouter.get("/usage", async (req, res) => {
   res.json(await usageToday(req.user));
 });
 
-// ---------------------------------------------------------------- chat
-
-aiRouter.get("/chat", async (req, res) => {
-  const { rows } = await query("SELECT id, role, content_enc, created_at FROM ai_messages WHERE user_id = $1 ORDER BY id DESC LIMIT 100", [req.user.id]);
-  res.json({
-    messages: rows.reverse().map((r) => ({ id: String(r.id), role: r.role, content: decrypt(r.content_enc), created_at: r.created_at })),
-    usage: await usageToday(req.user)
-  });
-});
+// ---------------------------------------------------------------- chats
+// Several conversations per person (like a chat app). The older single-thread /chat routes still work
+// and use the most recent conversation, so 1.x apps keep their history.
 
 const ChatBody = z.object({ text: z.string().trim().min(1, "Type a message.").max(2000, "Keep it under 2,000 characters.") }).strict();
+const TitleBody = z.object({ title: z.string().trim().min(1, "Give the chat a name.").max(80, "Keep the name under 80 characters.") }).strict();
+const NewChatBody = z.object({ title: z.string().trim().min(1).max(80).optional() }).strict();
 
-aiRouter.post("/chat", async (req, res) => {
-  const { text } = ChatBody.parse(req.body ?? {});
-  let mode = await coachMode(req.user);
-  const { rows } = await query("SELECT role, content_enc FROM ai_messages WHERE user_id = $1 ORDER BY id DESC LIMIT $2", [req.user.id, HISTORY]);
+const chatView = (c) => ({ id: c.id, title: c.title, created_at: c.created_at, updated_at: c.updated_at, preview: c.preview_enc ? decrypt(c.preview_enc).slice(0, 120) : null, count: Number(c.count ?? 0) });
+const messageView = (r) => ({ id: String(r.id), role: r.role, content: decrypt(r.content_enc), created_at: r.created_at });
+
+async function ownChat(userId, id) {
+  if (!z.uuid().safeParse(id).success) throw notFound("Chat not found.");
+  const chat = await one("SELECT id, title, created_at, updated_at FROM ai_chats WHERE id = $1 AND user_id = $2", [id, userId]);
+  if (!chat) throw notFound("Chat not found.");
+  return chat;
+}
+const latestChat = (userId) => one("SELECT id, title, created_at, updated_at FROM ai_chats WHERE user_id = $1 ORDER BY updated_at DESC LIMIT 1", [userId]);
+const createChat = (userId, title = "New chat") =>
+  one("INSERT INTO ai_chats (user_id, title) VALUES ($1, $2) RETURNING id, title, created_at, updated_at", [userId, title]);
+
+// A short title from the first message: the first few words, sentence case.
+export function titleFrom(text) {
+  const words = String(text).replace(/\s+/g, " ").trim().split(" ").slice(0, 6).join(" ");
+  const t = words.length > 40 ? `${words.slice(0, 40).trimEnd()}…` : words;
+  return t ? t[0].toUpperCase() + t.slice(1) : "New chat";
+}
+
+async function chatMessages(chatId) {
+  const { rows } = await query("SELECT id, role, content_enc, created_at FROM ai_messages WHERE chat_id = $1 ORDER BY id DESC LIMIT 200", [chatId]);
+  return rows.reverse().map(messageView);
+}
+
+async function sendMessage(user, chat, text) {
+  let mode = await coachMode(user);
+  const { rows } = await query("SELECT role, content_enc FROM ai_messages WHERE chat_id = $1 ORDER BY id DESC LIMIT $2", [chat.id, HISTORY]);
   const history = rows.reverse().map((r) => ({ role: r.role, content: decrypt(r.content_enc) }));
   // The API needs the conversation to start with a user turn.
   while (history.length && history[0].role !== "user") history.shift();
-  const context = await userContext(req.user.id);
+  const context = await userContext(user.id);
   const system = `${COACH_STYLE}
 Answer the user's question in under 180 words unless they ask for detail. Use short lists when listing steps.
 When you suggest tasks, make them concrete and doable today.
@@ -63,23 +85,89 @@ ${JSON.stringify(context)}`;
   let reply;
   if (mode === "ai") {
     try {
-      reply = await askText({ userId: req.user.id, kind: "coach.chat", system, messages: [...history, { role: "user", content: text }] });
+      reply = await askText({ userId: user.id, kind: "coach.chat", system, messages: [...history, { role: "user", content: text }] });
     } catch (err) {
       if (!isOutage(err)) throw err;
       mode = "builtin";
     }
   }
   if (mode === "builtin") reply = builtinReply(context, text);
-  await query("INSERT INTO ai_messages (user_id, role, content_enc) VALUES ($1, 'user', $2)", [req.user.id, encrypt(text)]);
-  const saved = await one(
-    "INSERT INTO ai_messages (user_id, role, content_enc) VALUES ($1, 'assistant', $2) RETURNING id, created_at",
-    [req.user.id, encrypt(reply)]
+  const mine = await one(
+    "INSERT INTO ai_messages (user_id, chat_id, role, content_enc) VALUES ($1, $2, 'user', $3) RETURNING id, role, content_enc, created_at",
+    [user.id, chat.id, encrypt(text)]
   );
-  track(req.user.id, "ai.chat");
-  res.json({ message: { id: String(saved.id), role: "assistant", content: reply, created_at: saved.created_at }, source: mode, notice: adminNotice(req.user, mode), usage: await usageToday(req.user) });
+  const saved = await one(
+    "INSERT INTO ai_messages (user_id, chat_id, role, content_enc) VALUES ($1, $2, 'assistant', $3) RETURNING id, role, content_enc, created_at",
+    [user.id, chat.id, encrypt(reply)]
+  );
+  const title = rows.length === 0 && chat.title === "New chat" ? titleFrom(text) : chat.title;
+  const updated = await one("UPDATE ai_chats SET title = $2, updated_at = now() WHERE id = $1 RETURNING id, title, created_at, updated_at", [chat.id, title]);
+  track(user.id, "ai.chat");
+  return {
+    message: messageView(saved),
+    user_message: messageView(mine),
+    chat: chatView(updated),
+    source: mode,
+    notice: adminNotice(user, mode),
+    usage: await usageToday(user)
+  };
+}
+
+aiRouter.get("/chats", async (req, res) => {
+  const { rows } = await query(
+    `SELECT c.id, c.title, c.created_at, c.updated_at,
+            (SELECT content_enc FROM ai_messages m WHERE m.chat_id = c.id ORDER BY m.id DESC LIMIT 1) AS preview_enc,
+            (SELECT count(*) FROM ai_messages m WHERE m.chat_id = c.id) AS count
+       FROM ai_chats c WHERE c.user_id = $1 ORDER BY c.updated_at DESC LIMIT 100`,
+    [req.user.id]
+  );
+  res.json({ chats: rows.map(chatView), usage: await usageToday(req.user) });
+});
+
+aiRouter.post("/chats", async (req, res) => {
+  const { title } = NewChatBody.parse(req.body ?? {});
+  const chat = await createChat(req.user.id, title);
+  res.status(201).json({ chat: chatView(chat) });
+});
+
+aiRouter.patch("/chats/:id", async (req, res) => {
+  const { title } = TitleBody.parse(req.body ?? {});
+  await ownChat(req.user.id, req.params.id);
+  const chat = await one("UPDATE ai_chats SET title = $3 WHERE id = $1 AND user_id = $2 RETURNING id, title, created_at, updated_at", [req.params.id, req.user.id, title]);
+  res.json({ chat: chatView(chat) });
+});
+
+aiRouter.delete("/chats/:id", async (req, res) => {
+  await ownChat(req.user.id, req.params.id);
+  await query("DELETE FROM ai_chats WHERE id = $1 AND user_id = $2", [req.params.id, req.user.id]);
+  res.status(204).end();
+});
+
+aiRouter.get("/chats/:id/messages", async (req, res) => {
+  const chat = await ownChat(req.user.id, req.params.id);
+  res.json({ chat: chatView(chat), messages: await chatMessages(chat.id), usage: await usageToday(req.user) });
+});
+
+aiRouter.post("/chats/:id/messages", async (req, res) => {
+  const { text } = ChatBody.parse(req.body ?? {});
+  const chat = await ownChat(req.user.id, req.params.id);
+  res.json(await sendMessage(req.user, chat, text));
+});
+
+// Older apps: one thread, which is the most recent conversation.
+aiRouter.get("/chat", async (req, res) => {
+  const chat = await latestChat(req.user.id);
+  res.json({ messages: chat ? await chatMessages(chat.id) : [], usage: await usageToday(req.user) });
+});
+
+aiRouter.post("/chat", async (req, res) => {
+  const { text } = ChatBody.parse(req.body ?? {});
+  const chat = (await latestChat(req.user.id)) ?? (await createChat(req.user.id));
+  res.json(await sendMessage(req.user, chat, text));
 });
 
 aiRouter.delete("/chat", async (req, res) => {
+  await query("DELETE FROM ai_chats WHERE user_id = $1", [req.user.id]);
   await query("DELETE FROM ai_messages WHERE user_id = $1", [req.user.id]);
   res.status(204).end();
 });
@@ -157,53 +245,26 @@ The user wrote a private journal entry and asked for a reflection. Read it with 
   res.json({ ...out, cached: false });
 });
 
-// ---------------------------------------------------------------- weekly review
-
-const Review = z.object({
-  headline: z.string(),
-  wins: z.array(z.string()),
-  patterns: z.array(z.string()),
-  next_week: z.array(z.string())
-});
-
-const weekStart = (today) => {
-  const d = new Date(`${today}T12:00:00Z`).getUTCDay(); // 0 = Sunday
-  return addDays(today, -((d + 6) % 7)); // Monday
-};
+// ---------------------------------------------------------------- weekly report
 
 aiRouter.get("/weekly-review", async (req, res) => {
-  const context = await userContext(req.user.id);
-  const week = weekStart(context.today);
-  const row = await one("SELECT data, created_at FROM ai_reviews WHERE user_id = $1 AND week_start = $2", [req.user.id, week]);
-  res.json({ week_start: week, review: row ? { ...row.data, created_at: row.created_at } : null });
+  const p = await one("SELECT timezone FROM profiles WHERE user_id = $1", [req.user.id]);
+  const zone = p?.timezone || "UTC";
+  const today = todayIn(zone);
+  const week = weekStart(today);
+  const [row, live, history] = await Promise.all([
+    one("SELECT data, stats, created_at FROM ai_reviews WHERE user_id = $1 AND week_start = $2", [req.user.id, week]),
+    weeklyStats(req.user.id, today, zone),
+    query("SELECT week_start::text AS week_start, data->>'headline' AS headline, stats FROM ai_reviews WHERE user_id = $1 AND week_start < $2 ORDER BY week_start DESC LIMIT 8", [req.user.id, week]).then((r) => r.rows)
+  ]);
+  res.json({ week_start: week, review: row ? { ...row.data, created_at: row.created_at } : null, stats: live, history });
 });
 
 aiRouter.post("/weekly-review", async (req, res) => {
   const mode = await coachMode(req.user);
-  const context = await userContext(req.user.id);
-  const week = weekStart(context.today);
-  const r = mode === "builtin" ? builtinReview(context) : await askStructured({
-    userId: req.user.id,
-    kind: "coach.weekly_review",
-    schema: Review,
-    effort: "medium",
-    system: `${COACH_STYLE}
-Write the user's weekly life review from their last 7 days of tasks, goal progress, Life Score and moods.
-"headline": one sentence capturing the week honestly and kindly.
-"wins": 2-3 specific things that went well, with numbers where the data has them.
-"patterns": 1-3 observations (e.g. which days or areas slipped, mood trends) without blame.
-"next_week": 3 concrete focus points for next week.
-If there is little data, say so briefly and make "next_week" about building the habit of planning.`,
-    content: `Write my weekly review.\n\n${JSON.stringify(context)}`
-  });
-  const data = { headline: r.headline, wins: r.wins.slice(0, 3), patterns: r.patterns.slice(0, 3), next_week: r.next_week.slice(0, 3) };
-  const saved = await one(
-    `INSERT INTO ai_reviews (user_id, week_start, data) VALUES ($1, $2, $3)
-     ON CONFLICT (user_id, week_start) DO UPDATE SET data = EXCLUDED.data, created_at = now() RETURNING created_at`,
-    [req.user.id, week, data]
-  );
+  const out = await buildWeeklyReport(req.user.id, { useAi: mode === "ai" });
   track(req.user.id, "ai.weekly_review");
-  res.json({ week_start: week, review: { ...data, created_at: saved.created_at }, usage: await usageToday(req.user) });
+  res.json({ week_start: out.week_start, review: out.review, stats: out.stats, source: out.source, notice: adminNotice(req.user, out.source), usage: await usageToday(req.user) });
 });
 
 // ---------------------------------------------------------------- workout builder
@@ -218,14 +279,16 @@ const WorkoutPlan = z.object({
 const WorkoutBody = z.object({
   minutes: z.number().int().min(5).max(60).default(15),
   focus: z.enum(FOCUSES).default("full"),
-  level: z.enum(LEVELS).default("medium")
+  level: z.enum(LEVELS).default("medium"),
+  equipment: z.enum(EQUIPMENT).default("none")
 }).strict();
 
 // Keeps only known exercises with sane doses, so the app can always animate and time them.
-function cleanBlocks(blocks) {
+function cleanBlocks(blocks, equipment) {
+  const allowed = new Set(availableFor(equipment).map((e) => e.id));
   return blocks
-    .filter((b) => byId[b.exercise_id])
-    .slice(0, 40)
+    .filter((b) => byId[b.exercise_id] && allowed.has(b.exercise_id))
+    .slice(0, 80)
     .map((b) => {
       const e = byId[b.exercise_id];
       const seconds = b.seconds ? Math.min(180, Math.max(10, b.seconds)) : null;
@@ -251,14 +314,14 @@ aiRouter.post("/workout", async (req, res) => {
     kind: "coach.workout",
     schema: WorkoutPlan,
     system: `${COACH_STYLE}
-You design a bodyweight home workout. Use ONLY these exercise ids: ${EXERCISE_IDS.join(", ")}.
-Catalogue: ${JSON.stringify(EXERCISES.map((e) => ({ id: e.id, name: e.name, focus: e.focus })))}
-Total time about ${opts.minutes} minutes including rest; focus "${opts.focus}"; level "${opts.level}".
+You design a home workout${opts.equipment === "dumbbells" ? " with a pair of dumbbells (mix dumbbell moves with bodyweight moves)" : " with no equipment"}. Use ONLY these exercise ids: ${availableFor(opts.equipment).map((e) => e.id).join(", ")}.
+Catalogue: ${JSON.stringify(availableFor(opts.equipment).map((e) => ({ id: e.id, name: e.name, focus: e.focus, equipment: e.equipment ?? "none" })))}
+Total time about ${opts.minutes} minutes including rest; focus "${opts.focus}"; level "${opts.level}". For 30 minutes or more, use more different moves, not just more rounds.
 Start with a 1-2 move warm-up and end with a stretch. Each block uses reps OR seconds (the other null). rest_seconds 0-60.
 "title" max 30 characters. "summary" one sentence.`,
     content: `Build my workout.\n\n${JSON.stringify({ ...opts, profile: context.profile, recent: context.tasks_last_7_days.filter((t) => t.source === "fitness") })}`
   });
-  const blocks = cleanBlocks(plan.blocks);
+  const blocks = cleanBlocks(plan.blocks, opts.equipment);
   if (blocks.length < 3) return res.json({ ...templateWorkout(opts), source: "template" });
   track(req.user.id, "ai.workout");
   res.json({ title: plan.title.slice(0, 40), summary: plan.summary.slice(0, 200), blocks, source: "ai", usage: await usageToday(req.user) });

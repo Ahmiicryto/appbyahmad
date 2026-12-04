@@ -18,29 +18,55 @@ export const EXERCISES = [
   { id: "crunch", name: "Crunches", focus: ["core"], reps: 15, met: 3.8 },
   { id: "bicycle_crunch", name: "Bicycle crunches", focus: ["core"], reps: 16, met: 4 },
   { id: "arm_circles", name: "Arm circles", focus: ["mobility", "upper"], seconds: 30, met: 2.5 },
-  { id: "toe_touch", name: "Standing toe touch", focus: ["mobility", "legs"], seconds: 30, met: 2.5 }
+  { id: "toe_touch", name: "Standing toe touch", focus: ["mobility", "legs"], seconds: 30, met: 2.5 },
+  // Dumbbells
+  { id: "db_goblet_squat", name: "Goblet squats", focus: ["legs", "full"], reps: 12, met: 6, equipment: "dumbbells" },
+  { id: "db_rdl", name: "Romanian deadlifts", focus: ["legs"], reps: 10, met: 6, equipment: "dumbbells" },
+  { id: "db_lunge", name: "Dumbbell lunges", focus: ["legs"], reps: 10, met: 6, equipment: "dumbbells" },
+  { id: "db_shoulder_press", name: "Shoulder press", focus: ["upper", "full"], reps: 10, met: 5, equipment: "dumbbells" },
+  { id: "db_lateral_raise", name: "Lateral raises", focus: ["upper"], reps: 12, met: 4, equipment: "dumbbells" },
+  { id: "db_bicep_curl", name: "Bicep curls", focus: ["upper"], reps: 12, met: 4, equipment: "dumbbells" },
+  { id: "db_bent_row", name: "Bent-over rows", focus: ["upper"], reps: 10, met: 5, equipment: "dumbbells" },
+  { id: "db_chest_press", name: "Floor chest press", focus: ["upper"], reps: 12, met: 5, equipment: "dumbbells" },
+  { id: "db_russian_twist", name: "Russian twists", focus: ["core"], reps: 16, met: 4.5, equipment: "dumbbells" },
+  { id: "db_thruster", name: "Thrusters", focus: ["full", "cardio", "legs"], reps: 10, met: 8, equipment: "dumbbells" }
 ];
 export const EXERCISE_IDS = EXERCISES.map((e) => e.id);
 export const byId = Object.fromEntries(EXERCISES.map((e) => [e.id, e]));
 export const FOCUSES = ["full", "cardio", "legs", "upper", "core", "mobility"];
 export const LEVELS = ["easy", "medium", "hard"];
+export const EQUIPMENT = ["none", "dumbbells"];
+export const MINUTE_CHOICES = [15, 30, 60];
+
+// Exercises a workout may use: bodyweight only, or dumbbell moves first with bodyweight to fill gaps.
+export const availableFor = (equipment = "none") =>
+  equipment === "dumbbells" ? EXERCISES : EXERCISES.filter((e) => !e.equipment);
 
 // Built-in workout when AI is off or out of requests: warm-up, focus moves in rounds, cool-down.
-export function templateWorkout({ minutes = 15, focus = "full", level = "medium" }) {
-  const pool = EXERCISES.filter((e) => e.focus.includes(focus) && !e.focus.includes("mobility"));
-  const picks = (pool.length >= 4 ? pool : EXERCISES.filter((e) => e.focus.includes("full") || e.focus.includes("core"))).slice(0, 5);
+// Longer sessions use more moves per round as well as more rounds, so an hour doesn't repeat five moves twelve times.
+export function templateWorkout({ minutes = 15, focus = "full", level = "medium", equipment = "none" }) {
+  const usable = availableFor(equipment).filter((e) => !e.focus.includes("mobility"));
+  const matches = (e) => e.focus.includes(focus);
+  // Dumbbell moves lead when dumbbells are chosen.
+  const ranked = [...usable.filter((e) => matches(e) && e.equipment), ...usable.filter((e) => matches(e) && !e.equipment)];
+  const fallback = usable.filter((e) => e.focus.includes("full") || e.focus.includes("core"));
+  const pool = ranked.length >= 4 ? ranked : [...ranked, ...fallback.filter((e) => !ranked.includes(e))];
+  const perRound = minutes >= 60 ? 8 : minutes >= 30 ? 6 : 5;
+  const picks = pool.slice(0, perRound);
   const scale = { easy: 0.75, medium: 1, hard: 1.3 }[level] ?? 1;
   const rest = { easy: 30, medium: 20, hard: 15 }[level] ?? 20;
   const dose = (e) => (e.seconds ? { reps: null, seconds: Math.round((e.seconds * scale) / 5) * 5 } : { reps: Math.max(4, Math.round(e.reps * scale)), seconds: null });
   const blocks = [{ exercise_id: "arm_circles", reps: null, seconds: 30, rest_seconds: 10 }, { exercise_id: "jumping_jacks", reps: null, seconds: 30, rest_seconds: 15 }];
   const perRoundSec = picks.reduce((sum, e) => sum + (e.seconds ? e.seconds * scale : e.reps * 3 * scale) + rest, 0);
-  const rounds = Math.max(1, Math.min(5, Math.round((minutes * 60 - 150) / Math.max(60, perRoundSec))));
+  const rounds = Math.max(1, Math.min(10, Math.round((minutes * 60 - 150) / Math.max(60, perRoundSec))));
   for (let r = 0; r < rounds; r++) for (const e of picks) blocks.push({ exercise_id: e.id, ...dose(e), rest_seconds: rest });
   blocks.push({ exercise_id: "toe_touch", reps: null, seconds: 30, rest_seconds: 0 });
   const names = { full: "Full body", cardio: "Cardio burn", legs: "Leg day", upper: "Upper body", core: "Core strength", mobility: "Mobility" };
+  const label = minutes >= 60 ? "1 hour" : `${minutes} min`;
+  const usesDumbbells = picks.some((e) => e.equipment === "dumbbells");
   return {
-    title: `${names[focus] ?? "Full body"} · ${minutes} min`,
-    summary: `${rounds} round${rounds > 1 ? "s" : ""} of ${picks.length} moves with a warm-up and cool-down. No equipment needed.`,
+    title: `${usesDumbbells ? `Dumbbell ${(names[focus] ?? "Full body").toLowerCase()}` : names[focus] ?? "Full body"} · ${label}`,
+    summary: `${rounds} round${rounds > 1 ? "s" : ""} of ${picks.length} moves with a warm-up and cool-down. ${usesDumbbells ? "Use a weight you can lift with good form for every rep." : "No equipment needed."}`,
     blocks
   };
 }

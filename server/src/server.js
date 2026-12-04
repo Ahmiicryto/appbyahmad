@@ -5,6 +5,7 @@ import { ensureAdmin } from "./services/bootstrap.js";
 import { logger } from "./logger.js";
 import { logError } from "./services/errorLog.js";
 import { scheduleRetention } from "./services/retention.js";
+import { scheduleWeeklyReports } from "./services/weeklyReport.js";
 
 // Last-resort handlers: record the crash for the admin Error logs screen.
 process.on("unhandledRejection", (reason) => {
@@ -42,5 +43,6 @@ try {
 }
 await ensureAdmin();
 scheduleRetention();
+scheduleWeeklyReports();
 
 createApp().listen(config.PORT, () => logger.info({ port: config.PORT }, "server listening"));

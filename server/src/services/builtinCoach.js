@@ -82,19 +82,28 @@ export function builtinDayPlan(ctx) {
   };
 }
 
-export function builtinReview(ctx) {
+export function builtinReview(ctx, w = null) {
   const s = stats(ctx);
   const best = s.goals.length ? [...s.goals].sort((a, b) => b.progress - a.progress)[0] : null;
+  const wins = [];
+  if (w?.tasks_done) wins.push(`Finished ${w.tasks_done} of ${w.tasks_total} tasks`);
+  else if (s.done) wins.push(`Finished ${s.done} task${s.done === 1 ? "" : "s"}`);
+  if (w?.workouts) wins.push(`${w.workouts} workout${w.workouts === 1 ? "" : "s"} (${w.workout_minutes} min)`);
+  if (w?.focus_minutes) wins.push(`${w.focus_minutes} minutes of focused work`);
+  if (w?.best_habit) wins.push(`${w.best_habit.streak}-day streak on ${w.best_habit.name}`);
+  if (best) wins.push(`${best.title} is at ${best.progress}%`);
+  if (!wins.length) wins.push("You opened the app and looked at your week");
+  const patterns = [s.activeDays < 4 ? "Several days had no completed tasks" : "You stayed consistent most days"];
+  if (w?.sleep_avg_hours != null) patterns.push(w.sleep_avg_hours < 7 ? `You averaged ${w.sleep_avg_hours} hours of sleep, a little under the 7–9 most people need` : `You averaged ${w.sleep_avg_hours} hours of sleep`);
+  patterns.push(s.lowMoods >= 2 ? "Your mood dipped a few times this week" : "Your mood looks steady");
+  const next = ["Plan 3 tasks each morning", s.goals[0] ? `Give ${s.goals[0].title} two focused sessions` : "Set one goal you care about"];
+  next.push(w && w.workouts < 3 ? "Do at least 3 short workouts" : w?.sleep_avg_hours != null && w.sleep_avg_hours < 7 ? "Go to bed 30 minutes earlier" : "Keep your streaks going");
+  const total = w ? w.tasks_total : s.total;
+  const done = w ? w.tasks_done : s.done;
   return {
-    headline: s.total ? `You completed ${s.done} of ${s.total} tasks this week (${s.rate}%) and showed up on ${s.activeDays} days.` : "A quiet week. The best time to start a streak is today.",
-    wins: [
-      s.done ? `Finished ${s.done} task${s.done === 1 ? "" : "s"}` : "You opened the app and looked at your week",
-      best ? `${best.title} is at ${best.progress}%` : "Your plan is ready for your first goal"
-    ],
-    patterns: [
-      s.activeDays < 4 ? "Several days had no completed tasks" : "You stayed consistent most days",
-      s.lowMoods >= 2 ? "Your mood dipped a few times this week" : "Your mood looks steady"
-    ],
-    next_week: ["Plan 3 tasks each morning", s.goals[0] ? `Give ${s.goals[0].title} two focused sessions` : "Set one goal you care about", "Do at least 3 short workouts"]
+    headline: total ? `You completed ${done} of ${total} tasks this week (${Math.round((done / total) * 100)}%) and showed up on ${s.activeDays} days.` : "A quiet week. The best time to start a streak is today.",
+    wins: wins.slice(0, 3),
+    patterns: patterns.slice(0, 3),
+    next_week: next
   };
 }
