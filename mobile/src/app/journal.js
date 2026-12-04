@@ -3,7 +3,7 @@ import { useState } from "react";
 import { TextInput, View } from "react-native";
 import { AiCard, AiError, AiThinking } from "../components/AiCard";
 import { Icon, MoodFace } from "../components/icons";
-import { Button, Card, ErrorBox, Field, Glass, Header, Rise, Screen, SectionTitle, T, Tap } from "../components/ui";
+import { Button, Card, Chevron, ErrorBox, Field, Glass, Header, Rise, Screen, SectionTitle, T, Tap } from "../components/ui";
 import { reflectOn } from "../lib/ai";
 import { api } from "../lib/api";
 import { useTheme } from "../lib/AppContext";
@@ -101,25 +101,99 @@ export default function Journal() {
       <Field icon="search" placeholder="Search your entries" value={q} onChangeText={setQ} autoCapitalize="none" accessibilityLabel="Search your entries" />
       <ErrorBox error={error} onRetry={reload} />
       {data?.entries.length === 0 && <T muted>{q ? "No entries match that search." : "Your entries will show up here."}</T>}
-      {data?.entries.map((e) => (
-        <Card key={e.id} style={{ gap: 8 }}>
-          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flex: 1 }}>
-              {e.mood ? <MoodFace mood={e.mood} color={t.ink} size={18} /> : null}
-              <T v="small" muted style={{ fontWeight: "700" }}>
-                {new Date(e.created_at).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}
-                {e.mood ? ` · ${moodLabel(e.mood)}` : ""}
-              </T>
-            </View>
-            <Tap onPress={() => remove(e)} accessibilityRole="button" accessibilityLabel="Delete entry" hitSlop={8}>
+      {data?.entries.map((e, i) => (
+        <Rise key={e.id} delay={Math.min(i, 6) * 30}>
+          <Entry entry={e} aiOn={aiOn} onRemove={() => remove(e)} onReflection={(r) => setReflection(e.id, r)} onSaved={(entry) => setData((d) => ({ ...d, entries: d.entries.map((x) => (x.id === entry.id ? entry : x)) }))} />
+        </Rise>
+      ))}
+    </Screen>
+  );
+}
+
+const hoursLeft = (until) => Math.max(0, Math.ceil((new Date(until) - Date.now()) / 3600000));
+
+// Collapsed to a short preview; tap to open the full entry. Entries can be edited for 24 hours.
+function Entry({ entry: e, aiOn, onRemove, onReflection, onSaved }) {
+  const t = useTheme();
+  const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(e.body);
+  const [mood, setMood] = useState(e.mood);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState(null);
+  const editable = e.editable && new Date(e.editable_until) > new Date();
+
+  async function save() {
+    setBusy(true);
+    setErr(null);
+    try {
+      const r = await api(`/journal/${e.id}`, { method: "PATCH", body: { body: draft, mood } });
+      onSaved(r.entry);
+      setEditing(false);
+    } catch (error) {
+      setErr(error.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const date = new Date(e.created_at);
+  return (
+    <Card style={{ gap: 10 }}>
+      <Tap onPress={() => !editing && setOpen(!open)} accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={`Entry from ${date.toDateString()}`} style={{ gap: 8 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+          {e.mood ? <MoodFace mood={e.mood} color={t.ink} size={18} /> : <Icon name="book" color={t.muted} size={16} />}
+          <T v="small" muted style={{ fontWeight: "700", flex: 1 }}>
+            {date.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })} · {date.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}
+            {e.mood ? ` · ${moodLabel(e.mood)}` : ""}
+            {e.updated_at ? " · edited" : ""}
+          </T>
+          <Chevron dir={open ? "up" : "down"} color={t.muted} size={16} />
+        </View>
+        {!editing ? <T style={{ lineHeight: 23 }} numberOfLines={open ? undefined : 2}>{e.body}</T> : null}
+      </Tap>
+
+      {editing ? (
+        <View style={{ gap: 10 }}>
+          <View style={{ flexDirection: "row", gap: 6 }}>
+            {MOODS.map((m) => (
+              <Tap key={m.key} guard={120} onPress={() => setMood(mood === m.key ? null : m.key)} accessibilityRole="radio" accessibilityState={{ checked: mood === m.key }} accessibilityLabel={m.label} style={{ flex: 1, alignItems: "center", paddingVertical: 6, borderRadius: 12, backgroundColor: mood === m.key ? t.soft : "transparent" }}>
+                <MoodFace mood={m.key} color={mood === m.key ? t.ink : t.muted} size={22} />
+              </Tap>
+            ))}
+          </View>
+          <TextInput
+            value={draft}
+            onChangeText={setDraft}
+            multiline
+            autoFocus
+            accessibilityLabel="Edit entry"
+            style={{ minHeight: 120, color: t.text, fontSize: 16, lineHeight: 24, fontFamily: FONT.regular, textAlignVertical: "top", padding: 12, borderRadius: 14, backgroundColor: t.s1, borderWidth: 1, borderColor: t.line }}
+          />
+          {err ? <T v="small" color={t.bad}>{err}</T> : null}
+          <View style={{ flexDirection: "row", gap: 8 }}>
+            <Button style={{ flex: 1 }} small variant="secondary" title="Cancel" onPress={() => { setEditing(false); setDraft(e.body); setMood(e.mood); }} />
+            <Button style={{ flex: 1.4 }} small title="Save changes" busy={busy} disabled={!draft.trim()} onPress={save} />
+          </View>
+        </View>
+      ) : open ? (
+        <View style={{ gap: 10 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
+            {editable ? (
+              <Tap onPress={() => { setDraft(e.body); setMood(e.mood); setEditing(true); }} accessibilityRole="button" hitSlop={6} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                <Icon name="pencil" color={t.ink} size={15} />
+                <T v="small" color={t.ink} style={{ fontWeight: "700" }}>Edit</T>
+              </Tap>
+            ) : null}
+            <T v="tiny" muted style={{ flex: 1 }}>{editable ? `You can edit for ${hoursLeft(e.editable_until)} more hour${hoursLeft(e.editable_until) === 1 ? "" : "s"}` : "Locked after 24 hours"}</T>
+            <Tap onPress={onRemove} accessibilityRole="button" accessibilityLabel="Delete entry" hitSlop={8}>
               <Icon name="trash" color={t.muted} size={17} />
             </Tap>
           </View>
-          <T style={{ lineHeight: 23 }}>{e.body}</T>
-          {aiOn && <Reflection entry={e} onDone={(r) => setReflection(e.id, r)} />}
-        </Card>
-      ))}
-    </Screen>
+          {aiOn && <Reflection entry={e} onDone={onReflection} />}
+        </View>
+      ) : null}
+    </Card>
   );
 }
 

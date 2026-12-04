@@ -5,6 +5,7 @@ import { AiCard, AiError, AiThinking } from "../../components/AiCard";
 import { Icon } from "../../components/icons";
 import { Button, Card, ErrorBox, Loading, Ring, Rise, Screen, SectionTitle, T, Tap, Em } from "../../components/ui";
 import { getWeeklyReview, makeWeeklyReview } from "../../lib/ai";
+import { go } from "../../lib/nav";
 import { useTheme } from "../../lib/AppContext";
 import { useAppConfig } from "../../lib/appConfig";
 import { useLoad } from "../../lib/useLoad";
@@ -127,6 +128,7 @@ function WeeklyReview() {
           <List title="What went well" icon="check" items={r.wins} color={t.good} />
           <List title="Patterns" icon="trend" items={r.patterns} color={t.c2} />
           <List title="Focus next week" icon="target" items={r.next_week} color={t.ink} />
+          <Button small variant="secondary" icon="report" title="See full weekly report" onPress={() => go("/report")} />
         </View>
       )}
     </AiCard>

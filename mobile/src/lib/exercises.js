@@ -145,6 +145,78 @@ export const EXERCISES = [
       { ...stand, eL: [47, 12], hL: [47, 2], eR: [49, 12], hR: [49, 2] },
       { head: [72, 60], neck: [64, 52], hip: [48, 52], eL: [66, 68], hL: [64, 86], eR: [67, 68], hR: [65, 86], kL: [47, 71], fL: [46, 90], kR: [50, 71], fR: [51, 90] }
     ]
+  },
+  // Dumbbell moves (equipment: "dumbbells" draws a dumbbell in each hand).
+  {
+    id: "db_goblet_squat", name: "Goblet squats", focus: "legs", tone: "green", reps: 12, tempo: 2000, equipment: "dumbbells",
+    tips: ["Hold one dumbbell at your chest", "Sit back and down, chest up", "Push through your heels"],
+    poses: [
+      { ...stand, eL: [54, 40], hL: [55, 32], eR: [55, 40], hR: [56, 32] },
+      { head: [50, 32], neck: [46, 42], hip: [34, 64], eL: [54, 52], hL: [56, 44], eR: [55, 52], hR: [57, 44], kL: [55, 67], fL: [49, 90], kR: [56, 66], fR: [51, 90] }
+    ]
+  },
+  {
+    id: "db_rdl", name: "Romanian deadlifts", focus: "legs", tone: "green", reps: 10, tempo: 2400, equipment: "dumbbells",
+    tips: ["Soft knees, flat back", "Push your hips back", "Weights slide close to your legs"],
+    poses: [
+      stand,
+      { head: [72, 42], neck: [64, 42], hip: [44, 52], eL: [62, 54], hL: [60, 68], eR: [63, 54], hR: [61, 68], kL: [47, 71], fL: [46, 90], kR: [50, 71], fR: [51, 90] }
+    ]
+  },
+  {
+    id: "db_lunge", name: "Dumbbell lunges", focus: "legs", tone: "green", reps: 10, tempo: 2200, equipment: "dumbbells",
+    tips: ["Weights by your sides", "Back knee towards the floor", "Front knee over your ankle"],
+    poses: [stand, { head: [48, 28], neck: [48, 38], hip: [48, 64], eL: [47, 51], hL: [47, 64], eR: [49, 51], hR: [50, 64], kL: [40, 84], fL: [28, 89], kR: [62, 74], fR: [64, 90] }]
+  },
+  {
+    id: "db_shoulder_press", name: "Shoulder press", focus: "upper", tone: "blue", reps: 10, tempo: 2000, equipment: "dumbbells",
+    tips: ["Start with weights at shoulder height", "Press straight up", "Don't arch your lower back"],
+    poses: [
+      { ...frontStand, eL: [36, 34], hL: [37, 24], eR: [64, 34], hR: [63, 24] },
+      { ...frontStand, eL: [40, 16], hL: [41, 4], eR: [60, 16], hR: [59, 4] }
+    ]
+  },
+  {
+    id: "db_lateral_raise", name: "Lateral raises", focus: "upper", tone: "blue", reps: 12, tempo: 2000, equipment: "dumbbells",
+    tips: ["Slight bend in the elbows", "Lift to shoulder height", "Lower slowly"],
+    poses: [frontStand, { ...frontStand, eL: [38, 29], hL: [27, 29], eR: [62, 29], hR: [73, 29] }]
+  },
+  {
+    id: "db_bicep_curl", name: "Bicep curls", focus: "upper", tone: "blue", reps: 12, tempo: 1800, equipment: "dumbbells",
+    tips: ["Elbows tucked at your sides", "Curl up, squeeze", "Lower all the way down"],
+    poses: [stand, { ...stand, eL: [47, 41], hL: [55, 32], eR: [51, 41], hR: [59, 32] }]
+  },
+  {
+    id: "db_bent_row", name: "Bent-over rows", focus: "upper", tone: "blue", reps: 10, tempo: 1800, equipment: "dumbbells",
+    tips: ["Hinge forward with a flat back", "Pull elbows back to your ribs", "Squeeze your shoulder blades"],
+    poses: [
+      { head: [70, 38], neck: [62, 40], hip: [42, 52], eL: [62, 54], hL: [62, 68], eR: [63, 54], hR: [63, 68], kL: [47, 71], fL: [46, 90], kR: [50, 71], fR: [51, 90] },
+      { head: [70, 38], neck: [62, 40], hip: [42, 52], eL: [52, 40], hL: [56, 52], eR: [53, 40], hR: [57, 52], kL: [47, 71], fL: [46, 90], kR: [50, 71], fR: [51, 90] }
+    ]
+  },
+  {
+    id: "db_chest_press", name: "Floor chest press", focus: "upper", tone: "blue", reps: 12, tempo: 1800, equipment: "dumbbells",
+    tips: ["Lie on your back, knees bent", "Press the weights straight up", "Elbows touch the floor lightly"],
+    poses: [
+      { head: [18, 84], neck: [27, 85], hip: [52, 87], eL: [30, 90], hL: [32, 80], eR: [31, 90], hR: [33, 80], kL: [64, 72], fL: [72, 90], kR: [65, 72], fR: [73, 90] },
+      { head: [18, 84], neck: [27, 85], hip: [52, 87], eL: [29, 76], hL: [29, 66], eR: [30, 76], hR: [30, 66], kL: [64, 72], fL: [72, 90], kR: [65, 72], fR: [73, 90] }
+    ]
+  },
+  {
+    id: "db_russian_twist", name: "Russian twists", focus: "core", tone: "violet", reps: 16, tempo: 1400, equipment: "dumbbells",
+    tips: ["Lean back slightly, chest up", "Rotate from your ribs", "Feet down to make it easier"],
+    poses: [
+      { head: [36, 58], neck: [40, 66], hip: [50, 86], eL: [44, 74], hL: [36, 78], eR: [45, 74], hR: [37, 78], kL: [64, 72], fL: [76, 84], kR: [65, 72], fR: [77, 84] },
+      { head: [36, 58], neck: [40, 66], hip: [50, 86], eL: [50, 74], hL: [58, 78], eR: [51, 74], hR: [59, 78], kL: [64, 72], fL: [76, 84], kR: [65, 72], fR: [77, 84] }
+    ]
+  },
+  {
+    id: "db_thruster", name: "Thrusters", focus: "full", tone: "red", reps: 10, tempo: 2400, equipment: "dumbbells",
+    tips: ["Squat with weights at your shoulders", "Drive up and press overhead in one move", "Control the way down"],
+    poses: [
+      { head: [50, 32], neck: [46, 42], hip: [34, 64], eL: [54, 48], hL: [54, 40], eR: [55, 48], hR: [55, 40], kL: [55, 67], fL: [49, 90], kR: [56, 66], fR: [51, 90] },
+      { ...stand, eL: [48, 14], hL: [48, 2], eR: [50, 14], hR: [50, 2] }
+    ]
   }
 ];
 
@@ -161,12 +233,19 @@ export const FOCUSES = [
 
 // Ready-made routines (built by the server's planner, or AI when available).
 export const ROUTINES = [
-  { key: "morning", title: "Morning energizer", minutes: 10, focus: "full", level: "easy", icon: "sunrise", tone: "amber", preview: "jumping_jacks" },
+  { key: "morning", title: "Morning energizer", minutes: 15, focus: "full", level: "easy", icon: "sunrise", tone: "amber", preview: "jumping_jacks" },
   { key: "core", title: "Core crusher", minutes: 15, focus: "core", level: "medium", icon: "target", tone: "indigo", preview: "bicycle_crunch" },
-  { key: "legs", title: "Leg day", minutes: 20, focus: "legs", level: "medium", icon: "dumbbell", tone: "green", preview: "squat" },
-  { key: "cardio", title: "Cardio burn", minutes: 20, focus: "cardio", level: "hard", icon: "flame", tone: "orange", preview: "mountain_climber" },
+  { key: "legs", title: "Leg day", minutes: 30, focus: "legs", level: "medium", icon: "dumbbell", tone: "green", preview: "squat" },
+  { key: "cardio", title: "Cardio burn", minutes: 30, focus: "cardio", level: "hard", icon: "flame", tone: "orange", preview: "mountain_climber" },
   { key: "upper", title: "Upper body", minutes: 15, focus: "upper", level: "medium", icon: "dumbbell", tone: "blue", preview: "pushup" },
-  { key: "stretch", title: "Stretch & reset", minutes: 10, focus: "mobility", level: "easy", icon: "stretch", tone: "cyan", preview: "toe_touch" }
+  { key: "db_upper", title: "Dumbbell upper body", minutes: 30, focus: "upper", level: "medium", equipment: "dumbbells", icon: "dumbbell", tone: "blue", preview: "db_shoulder_press" },
+  { key: "db_full", title: "Dumbbell full body", minutes: 60, focus: "full", level: "medium", equipment: "dumbbells", icon: "bolt", tone: "red", preview: "db_thruster" },
+  { key: "stretch", title: "Stretch & reset", minutes: 15, focus: "mobility", level: "easy", icon: "stretch", tone: "cyan", preview: "toe_touch" }
+];
+
+export const EQUIPMENT = [
+  { value: "none", label: "No equipment" },
+  { value: "dumbbells", label: "Dumbbells" }
 ];
 
 export const doseLabel = (b) => (b.seconds ? `${b.seconds} sec` : `${b.reps} reps`);

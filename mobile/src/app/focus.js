@@ -2,12 +2,14 @@ import * as Haptics from "expo-haptics";
 import { useKeepAwake } from "expo-keep-awake";
 import { useEffect, useRef, useState } from "react";
 import { Platform, View } from "react-native";
+import { SoundPicker } from "../components/SoundPicker";
 import { Button, Card, Field, Header, Icon3D, Ring, Rise, Screen, Segmented, T } from "../components/ui";
+import { useLoad } from "../lib/useLoad";
 import { api } from "../lib/api";
 import { useTheme } from "../lib/AppContext";
 
 const MODES = { focus: { label: "Focus", minutes: 25, tone: "indigo" }, short: { label: "Short break", minutes: 5, tone: "green" }, long: { label: "Long break", minutes: 15, tone: "cyan" } };
-const LENGTHS = [15, 25, 45, 60];
+const LENGTHS = [15, 25, 30, 45, 60];
 const useScreenOn = Platform.OS === "web" ? () => {} : useKeepAwake;
 const buzz = () => Platform.OS !== "web" && Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
 
@@ -23,6 +25,7 @@ export default function Focus() {
   const [sessions, setSessions] = useState(0);
   const [message, setMessage] = useState(null);
   const endAt = useRef(null);
+  const stats = useLoad("/focus");
   const total = (mode === "focus" ? length : MODES[mode].minutes) * 60;
 
   // Wall-clock based, so the timer stays right even if the app is in the background for a while.
@@ -40,8 +43,8 @@ export default function Focus() {
       const n = sessions + 1;
       setSessions(n);
       setMessage(`Session done. Take a ${n % 4 === 0 ? "long" : "short"} break.`);
-      api("/tasks", { method: "POST", body: { title: `Focus: ${label.trim() || "Deep work"} (${length} min)` } })
-        .then((task) => task?.task?.id && api(`/tasks/${task.task.id}`, { method: "PATCH", body: { done: true } }))
+      api("/focus", { method: "POST", body: { minutes: length, label: label.trim() || null } })
+        .then((r) => stats.setData(() => r))
         .catch(() => {});
       switchMode(n % 4 === 0 ? "long" : "short");
     } else {
@@ -83,11 +86,14 @@ export default function Focus() {
             <View key={i} style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: i < sessions % 4 || (sessions > 0 && sessions % 4 === 0) ? t.acc : t.track }} />
           ))}
         </View>
-        <T v="tiny" muted>{sessions} session{sessions === 1 ? "" : "s"} today</T>
+        <T v="tiny" muted>
+          {stats.data ? `${stats.data.today_minutes} min today · ${stats.data.week_minutes} min this week` : `${sessions} session${sessions === 1 ? "" : "s"} today`}
+        </T>
       </Rise>
       {message ? <T v="small" color={t.good} style={{ textAlign: "center", fontWeight: "700" }}>{message}</T> : null}
       <Button title={running ? "Pause" : left < total ? "Resume" : "Start"} icon={running ? "pause" : "play"} onPress={toggle} />
       {!running && left < total ? <Button variant="secondary" small title="Reset" icon="refresh" onPress={() => switchMode(mode)} /> : null}
+      <SoundPicker title="Focus sounds" />
       {mode === "focus" && !running && left === total && (
         <Card style={{ gap: 10 }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>

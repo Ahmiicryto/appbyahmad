@@ -2,7 +2,10 @@ import { FONT } from "../theme/fonts";
 import { useState } from "react";
 import { Modal, TextInput, View } from "react-native";
 import { Icon } from "../components/icons";
-import { Button, Card, ErrorBox, Field, Header, Icon3D, IconButton, Loading, Rise, Screen, SectionTitle, T, Tap } from "../components/ui";
+import { AiCard } from "../components/AiCard";
+import { GuidedFlow } from "../components/GuidedFlow";
+import { Button, Card, ErrorBox, Field, Header, Icon3D, IconButton, Loading, Rise, Screen, SectionTitle, Segmented, T, Tap } from "../components/ui";
+import { go } from "../lib/nav";
 import { api } from "../lib/api";
 import { useTheme } from "../lib/AppContext";
 import { confirm } from "../lib/confirm";
@@ -34,6 +37,7 @@ export default function Future() {
   const { data, error, loading, reload, setData } = useLoad("/future");
   const [writing, setWriting] = useState(false);
   const [reading, setReading] = useState(null);
+  const [mode, setMode] = useState("lumi");
 
   if (loading && !data) return <Loading />;
   const letters = data?.letters ?? [];
@@ -57,8 +61,21 @@ export default function Future() {
   }
 
   return (
-    <Screen footer={<View style={{ paddingHorizontal: 16, paddingBottom: 10 }}><Button title="Write to future me" icon="pencil" onPress={() => setWriting(true)} /></View>}>
+    <Screen footer={mode === "letters" ? <View style={{ paddingHorizontal: 16, paddingBottom: 10 }}><Button title="Write to future me" icon="pencil" onPress={() => setWriting(true)} /></View> : null}>
       <Header title="Future Me" />
+      <Segmented label="Future Me" value={mode} onChange={setMode} options={[{ value: "lumi", label: "Build with Lumi" }, { value: "letters", label: `Letters${ready.some((l) => !l.opened_at) ? " ·" : ""}` }]} />
+      {mode === "lumi" ? (
+        <GuidedFlow
+          kind="future"
+          title="Design your future self"
+          intro="Lumi asks about the life you want, follows up on your answers, then builds your vision and first step."
+          placeholder="What do you want your future to look like?"
+          starters={["My life in 5 years", "My career in 3 years", "A healthier me", "Financial freedom"]}
+          historyTitle="Your past visions"
+          renderResult={(r) => <FutureResult r={r} />}
+        />
+      ) : null}
+      {mode === "letters" ? <>
       <ErrorBox error={error} onRetry={reload} />
       <Rise>
         <Card style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
@@ -96,6 +113,7 @@ export default function Future() {
       ))}
 
       {!letters.length && !error && <T v="small" muted style={{ textAlign: "center", marginTop: 8 }}>No letters yet. Your first one takes two minutes.</T>}
+      </> : null}
 
       <WriteSheet open={writing} today={data?.today} onClose={() => setWriting(false)} onSaved={(r) => { setData(() => r); setWriting(false); }} />
 
@@ -120,6 +138,44 @@ export default function Future() {
         </View>
       </Modal>
     </Screen>
+  );
+}
+
+function FutureResult({ r }) {
+  const t = useTheme();
+  return (
+    <AiCard title="Your future self">
+      <T v="h2" serif italic style={{ lineHeight: 30 }}>{r.vision}</T>
+      <T v="small" style={{ fontWeight: "700" }} color={t.ink}>{r.identity}</T>
+      {r.focus_areas?.length ? (
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+          {r.focus_areas.map((f) => (
+            <View key={f} style={{ paddingHorizontal: 12, paddingVertical: 5, borderRadius: 999, backgroundColor: t.soft }}>
+              <T v="tiny" color={t.ink} style={{ fontWeight: "700" }}>{f}</T>
+            </View>
+          ))}
+        </View>
+      ) : null}
+      <View style={{ gap: 0 }}>
+        {r.milestones?.map((m, i) => (
+          <View key={i} style={{ flexDirection: "row", gap: 12 }}>
+            <View style={{ alignItems: "center", width: 14 }}>
+              <View style={{ width: 12, height: 12, borderRadius: 6, marginTop: 4, backgroundColor: t.ink }} />
+              {i < r.milestones.length - 1 ? <View style={{ flex: 1, width: 2, backgroundColor: t.track }} /> : null}
+            </View>
+            <View style={{ flex: 1, paddingBottom: 12 }}>
+              <T v="tiny" muted style={{ fontWeight: "700" }}>{m.when}</T>
+              <T v="small" style={{ lineHeight: 20 }}>{m.title}</T>
+            </View>
+          </View>
+        ))}
+      </View>
+      <View style={{ padding: 12, borderRadius: 14, backgroundColor: t.soft, gap: 4 }}>
+        <T v="tiny" color={t.ink} style={{ fontWeight: "800" }}>Your first step this week</T>
+        <T v="small" style={{ lineHeight: 20 }}>{r.first_step}</T>
+      </View>
+      <Button small variant="secondary" icon="plus" title="Add first step to today" onPress={() => api("/tasks", { method: "POST", body: { title: r.first_step.slice(0, 200) } }).then(() => go("/")).catch(() => {})} />
+    </AiCard>
   );
 }
 

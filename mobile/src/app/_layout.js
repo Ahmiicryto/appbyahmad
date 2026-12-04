@@ -72,6 +72,9 @@ function Navigation() {
         <Stack.Screen name="focus" />
         <Stack.Screen name="future" />
         <Stack.Screen name="decisions" />
+        <Stack.Screen name="sleep" />
+        <Stack.Screen name="planner" />
+        <Stack.Screen name="report" />
       </Stack>
       {blocked && (
         <View style={StyleSheet.absoluteFill}>

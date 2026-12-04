@@ -1,17 +1,18 @@
 import { FONT } from "../../theme/fonts";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useRef, useState } from "react";
-import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, TextInput, View } from "react-native";
+import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, ScrollView, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { AiError } from "../../components/AiCard";
 import { Icon } from "../../components/icons";
-import { Card, Glass, GlassBackground, T, TAB_BAR_SPACE, Tap, Em } from "../../components/ui";
+import { Button, Card, Field, Glass, GlassBackground, T, TAB_BAR_SPACE, Tap, Em } from "../../components/ui";
 import { Lumi } from "../../components/Lumi";
 import { alpha } from "../../theme/themes";
 import { api } from "../../lib/api";
 import { useApp, useTheme } from "../../lib/AppContext";
 import { useAppConfig } from "../../lib/appConfig";
 import { confirm } from "../../lib/confirm";
+import { getItem, setItem } from "../../lib/storage";
 
 const STARTERS = [
   "What should I focus on today?",
@@ -20,21 +21,35 @@ const STARTERS = [
   "Help me break my biggest goal into steps."
 ];
 
+const LAST = "last_chat_id";
+
 export default function Assistant() {
   const t = useTheme();
   const { profile } = useApp();
   const { config } = useAppConfig();
+  const [chats, setChats] = useState(null);
+  const [chatId, setChatId] = useState(null); // null = a new chat that isn't saved until the first message
   const [messages, setMessages] = useState(null);
   const [usage, setUsage] = useState(null);
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);
+  const [listOpen, setListOpen] = useState(false);
   const scroll = useRef(null);
+  const opened = useRef(undefined); // undefined until the first load; null = new unsaved chat
+  const current = chats?.find((c) => c.id === chatId);
 
-  const load = useCallback(async () => {
+  const openChat = useCallback(async (id) => {
+    opened.current = id;
+    setChatId(id);
+    setError(null);
+    setNotice(null);
+    setItem(LAST, id);
+    if (!id) return setMessages([]);
+    setMessages(null);
     try {
-      const r = await api("/ai/chat");
+      const r = await api(`/ai/chats/${id}/messages`);
       setMessages(r.messages);
       setUsage(r.usage);
     } catch (err) {
@@ -42,6 +57,23 @@ export default function Assistant() {
       setError(err);
     }
   }, []);
+
+  const load = useCallback(async () => {
+    try {
+      const r = await api("/ai/chats");
+      setChats(r.chats);
+      setUsage(r.usage);
+      // Reopen the chat you were in, or the most recent one.
+      const cur = opened.current;
+      if (cur === null || (cur && r.chats.some((c) => c.id === cur))) return;
+      const last = await getItem(LAST);
+      openChat(r.chats.find((c) => c.id === last)?.id ?? r.chats[0]?.id ?? null);
+    } catch (err) {
+      setChats([]);
+      setMessages([]);
+      setError(err);
+    }
+  }, [openChat]);
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
   async function send(body = text) {
@@ -52,10 +84,19 @@ export default function Assistant() {
     setSending(true);
     setMessages((m) => [...(m ?? []), { id: `local-${Date.now()}`, role: "user", content: msg }]);
     try {
-      const r = await api("/ai/chat", { method: "POST", body: { text: msg } });
+      let id = chatId;
+      if (!id) {
+        const c = await api("/ai/chats", { method: "POST", body: {} });
+        id = c.chat.id;
+        opened.current = id;
+        setChatId(id);
+        setItem(LAST, id);
+      }
+      const r = await api(`/ai/chats/${id}/messages`, { method: "POST", body: { text: msg } });
       setMessages((m) => [...m, r.message]);
       setUsage(r.usage);
       setNotice(r.notice || null);
+      setChats((cs) => [r.chat, ...(cs ?? []).filter((c) => c.id !== r.chat.id)]);
     } catch (err) {
       setError(err);
       setMessages((m) => m.slice(0, -1));
@@ -65,10 +106,21 @@ export default function Assistant() {
     }
   }
 
-  async function clear() {
-    if (!(await confirm("Clear this conversation?", "The coach will forget this chat. Your goals and tasks stay as they are.", "Clear"))) return;
-    await api("/ai/chat", { method: "DELETE" }).catch(() => {});
-    setMessages([]);
+  async function removeChat(c) {
+    if (!(await confirm("Delete this chat?", `"${c.title}" will be deleted. This can't be undone.`, "Delete"))) return;
+    await api(`/ai/chats/${c.id}`, { method: "DELETE" }).catch(() => {});
+    const rest = (chats ?? []).filter((x) => x.id !== c.id);
+    setChats(rest);
+    if (c.id === chatId) openChat(rest[0]?.id ?? null);
+  }
+
+  async function renameChat(c, title) {
+    try {
+      const r = await api(`/ai/chats/${c.id}`, { method: "PATCH", body: { title } });
+      setChats((cs) => cs.map((x) => (x.id === c.id ? { ...x, title: r.chat.title } : x)));
+    } catch {
+      /* keeps the old name */
+    }
   }
 
   if (config.features?.assistant === false) {
@@ -90,13 +142,16 @@ export default function Assistant() {
       <SafeAreaView edges={["top"]} style={{ flex: 1 }}>
         <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
           <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 18, paddingTop: 6, paddingBottom: 10, gap: 10 }}>
+            <Tap onPress={() => setListOpen(true)} accessibilityRole="button" accessibilityLabel="Your chats" hitSlop={8}>
+              <View style={{ width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: t.line, backgroundColor: t.s1, alignItems: "center", justifyContent: "center" }}><Icon name="list" color={t.text} size={18} /></View>
+            </Tap>
             <View style={{ flex: 1 }}>
-              <T v="h1">Chat with <Em>Lumi.</Em></T>
-              <T v="small" muted>Knows your goals, tasks and how your week is going.</T>
+              <T v="h2" serif numberOfLines={1}>{current ? current.title : <>Chat with <Em>Lumi.</Em></>}</T>
+              <T v="tiny" muted numberOfLines={1}>{chats?.length ? `${chats.length} chat${chats.length === 1 ? "" : "s"} · history is saved` : "Knows your goals, tasks and how your week is going."}</T>
             </View>
-            {messages?.length ? (
-              <Tap onPress={clear} accessibilityRole="button" accessibilityLabel="Clear conversation" hitSlop={8}>
-                <View style={{ width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: t.line, backgroundColor: t.s1, alignItems: "center", justifyContent: "center" }}><Icon name="refresh" color={t.text} size={18} /></View>
+            {chatId ? (
+              <Tap onPress={() => openChat(null)} accessibilityRole="button" accessibilityLabel="New chat" hitSlop={8}>
+                <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: t.acc, alignItems: "center", justifyContent: "center" }}><Icon name="pencil" color={t.onAcc} size={17} /></View>
               </Tap>
             ) : null}
           </View>
@@ -163,7 +218,77 @@ export default function Assistant() {
           </View>
         </KeyboardAvoidingView>
       </SafeAreaView>
+      <ChatList
+        open={listOpen}
+        chats={chats ?? []}
+        current={chatId}
+        onClose={() => setListOpen(false)}
+        onOpen={(id) => { setListOpen(false); openChat(id); }}
+        onDelete={removeChat}
+        onRename={renameChat}
+      />
     </View>
+  );
+}
+
+const ago = (d) => {
+  const m = Math.round((Date.now() - new Date(d)) / 60000);
+  if (m < 1) return "now";
+  if (m < 60) return `${m}m`;
+  if (m < 1440) return `${Math.round(m / 60)}h`;
+  if (m < 10080) return `${Math.round(m / 1440)}d`;
+  return new Date(d).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+};
+
+// Saved conversations: open, rename, delete, or start a new one.
+function ChatList({ open, chats, current, onClose, onOpen, onDelete, onRename }) {
+  const t = useTheme();
+  const [editing, setEditing] = useState(null);
+  const [name, setName] = useState("");
+  const [q, setQ] = useState("");
+  const shown = q.trim() ? chats.filter((c) => `${c.title} ${c.preview ?? ""}`.toLowerCase().includes(q.trim().toLowerCase())) : chats;
+  return (
+    <Modal visible={open} transparent animationType="slide" onRequestClose={onClose}>
+      <Tap guard={0} style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.45)" }} onPress={onClose} accessibilityLabel="Close" />
+      <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, maxHeight: "82%", borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingTop: 10, paddingHorizontal: 16, paddingBottom: 28, gap: 12, backgroundColor: t.solid, borderWidth: 1, borderColor: t.line }}>
+        <View style={{ alignSelf: "center", width: 40, height: 5, borderRadius: 3, backgroundColor: t.hi }} />
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+          <T v="h2" serif style={{ flex: 1 }}>Your chats</T>
+          <Button small title="New chat" icon="plus" onPress={() => onOpen(null)} />
+        </View>
+        {chats.length > 4 ? <Field icon="search" placeholder="Search chats" value={q} onChangeText={setQ} accessibilityLabel="Search chats" /> : null}
+        <ScrollView contentContainerStyle={{ gap: 8, paddingBottom: 8 }} keyboardShouldPersistTaps="handled">
+          {!chats.length ? <T v="small" muted style={{ textAlign: "center", paddingVertical: 20 }}>No chats yet. Start one and it will be saved here.</T> : null}
+          {shown.map((c) =>
+            editing === c.id ? (
+              <View key={c.id} style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                <Field style={{ flex: 1 }} value={name} onChangeText={setName} autoFocus maxLength={80} accessibilityLabel="Chat name" onSubmitEditing={() => { if (name.trim()) onRename(c, name.trim()); setEditing(null); }} />
+                <Button small title="Save" disabled={!name.trim()} onPress={() => { onRename(c, name.trim()); setEditing(null); }} />
+              </View>
+            ) : (
+              <Tap key={c.id} onPress={() => onOpen(c.id)} accessibilityRole="button" accessibilityLabel={`Open ${c.title}`}>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: 16, backgroundColor: c.id === current ? t.soft : t.s1, borderWidth: 1, borderColor: c.id === current ? t.pbd : t.line }}>
+                  <Icon name="chat" color={c.id === current ? t.ink : t.muted} size={18} />
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
+                      <T v="small" style={{ flex: 1, fontWeight: "700" }} numberOfLines={1}>{c.title}</T>
+                      <T v="tiny" muted>{ago(c.updated_at)}</T>
+                    </View>
+                    {c.preview ? <T v="tiny" muted numberOfLines={1}>{c.preview}</T> : null}
+                  </View>
+                  <Tap onPress={() => { setName(c.title); setEditing(c.id); }} accessibilityRole="button" accessibilityLabel={`Rename ${c.title}`} hitSlop={8}>
+                    <Icon name="pencil" color={t.muted} size={16} />
+                  </Tap>
+                  <Tap onPress={() => onDelete(c)} accessibilityRole="button" accessibilityLabel={`Delete ${c.title}`} hitSlop={8}>
+                    <Icon name="trash" color={t.muted} size={16} />
+                  </Tap>
+                </View>
+              </Tap>
+            )
+          )}
+        </ScrollView>
+      </View>
+    </Modal>
   );
 }
 

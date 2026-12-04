@@ -128,14 +128,18 @@ export default function Today() {
 
       <Rise delay={290}>
         <SectionTitle title="Shortcuts" />
-        <View style={{ flexDirection: "row", gap: 10, marginTop: 12 }}>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 12 }}>
           {[
-            ["journal", "/journal", "book", "violet", "Journal"],
+            ["planner", "/planner", "calendar", "violet", "Planner"],
             ["focus", "/focus", "timer", "cyan", "Focus"],
-            ["future", "/future", "mail", "indigo", "Future Me"],
-            ["decisions", "/decisions", "scale", "slate", "Decide"]
+            ["sleep", "/sleep", "moon", "indigo", "Sleep"],
+            ["journal", "/journal", "book", "blue", "Journal"],
+            ["future_me", "/future", "compass", "cyan", "Future Me"],
+            ["decisions", "/decisions", "scale", "slate", "Decide"],
+            ["report", "/report", "report", "green", "Report"],
+            ["habits", "/habits", "flame", "orange", "Habits"]
           ].filter(([k]) => config.features?.[k] !== false).map(([k, href, icon, tone, label]) => (
-            <PressScale key={k} onPress={() => go(href)} accessibilityRole="link" accessibilityLabel={label} style={{ flex: 1 }}>
+            <PressScale key={k} onPress={() => go(href)} accessibilityRole="link" accessibilityLabel={label} style={{ width: "22%", flexGrow: 1 }}>
               <Glass radius={18} style={{ alignItems: "center", gap: 8, paddingVertical: 14 }}>
                 <Icon3D name={icon} tone={tone} size={38} />
                 <T v="tiny" style={{ fontWeight: "600" }} numberOfLines={1}>{label}</T>

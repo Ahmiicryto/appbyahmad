@@ -2,7 +2,7 @@
   "expo": {
     "name": "Elauxi",
     "slug": "elauxi",
-    "version": "1.0.0",
+    "version": "2.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -10,7 +10,10 @@
       "supportsTablet": false,
       "bundleIdentifier": "com.htec.elauxi",
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "UIBackgroundModes": [
+          "audio"
+        ]
       }
     },
     "android": {
@@ -36,6 +39,14 @@
       "expo-secure-store",
       "expo-notifications",
       [
+        "expo-audio",
+        {
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "enableBackgroundPlayback": true
+        }
+      ],
+      [
         "expo-image-picker",
         {
           "photosPermission": "AppByAhmad uses your photos so you can choose a profile picture.",
@@ -56,7 +67,7 @@
     "extra": {
       "apiUrl": "https://appbyahmad-production.up.railway.app"
     },
-    "description": "Elauxi — Your Everyday Superpower. Goals, daily plans, journal and an AI coach in one app.",
+    "description": "Elauxi \u2014 Your Everyday Superpower. Goals, daily plans, journal and an AI coach in one app.",
     "backgroundColor": "#0D1B26"
   }
 }

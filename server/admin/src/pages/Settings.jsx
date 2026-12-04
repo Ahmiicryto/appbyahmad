@@ -7,6 +7,10 @@ const MODELS = ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"];
 const FEATURES = [
   ["journal", "Journal"],
   ["habits", "Habits"],
+  ["focus", "Focus"],
+  ["sleep", "Sleep"],
+  ["planner", "Smart planner"],
+  ["report", "Weekly report"],
   ["money", "Money"],
   ["fitness", "Workout"],
   ["nutrition", "Nutrition"],

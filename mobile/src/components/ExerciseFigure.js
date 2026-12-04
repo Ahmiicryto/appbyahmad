@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from "react";
+import { Fragment, useEffect, useMemo, useRef } from "react";
 import { Animated, Easing, View } from "react-native";
 import Svg, { Circle, Defs, Ellipse, Line, RadialGradient, Rect, Stop } from "react-native-svg";
 import { useTheme } from "../lib/AppContext";
@@ -15,6 +15,9 @@ const BONES = [
   ["neck", "hip", "torso"],
   ["hip", "kR", "near"], ["kR", "fR", "near"], ["neck", "eR", "near"], ["eR", "hR", "near"]
 ];
+
+// Adds a fixed offset to a joint coordinate that may be animated.
+const off = (v, d) => (typeof v === "number" ? v + d : Animated.add(v, d));
 
 // Looping animated exercise demo built from pose keyframes (see lib/exercises.js).
 export function ExerciseFigure({ id, size = 160, playing = true, backdrop = true }) {
@@ -72,6 +75,14 @@ export function ExerciseFigure({ id, size = 160, playing = true, backdrop = true
             strokeLinecap="round"
           />
         ))}
+        {ex.equipment === "dumbbells" &&
+          ["hL", "hR"].map((h) => (
+            <Fragment key={h}>
+              <ALine x1={off(pos[h][0], -4.5)} y1={pos[h][1]} x2={off(pos[h][0], 4.5)} y2={pos[h][1]} stroke={t.text} strokeOpacity={h === "hL" ? 0.5 : 0.9} strokeWidth="2.2" strokeLinecap="round" />
+              <ACircle cx={off(pos[h][0], -4.5)} cy={pos[h][1]} r="2.8" fill={t.text} opacity={h === "hL" ? 0.5 : 0.9} />
+              <ACircle cx={off(pos[h][0], 4.5)} cy={pos[h][1]} r="2.8" fill={t.text} opacity={h === "hL" ? 0.5 : 0.9} />
+            </Fragment>
+          ))}
         <ACircle cx={pos.head[0]} cy={pos.head[1]} r="6.4" fill={top} />
         <ACircle cx={pos.head[0]} cy={pos.head[1]} r="6.4" fill="#FFFFFF" opacity="0.18" />
       </Svg>

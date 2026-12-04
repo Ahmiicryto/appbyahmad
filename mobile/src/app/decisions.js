@@ -1,7 +1,9 @@
 import { useMemo, useState } from "react";
 import { View } from "react-native";
 import { Icon } from "../components/icons";
-import { Bar, Button, Card, Field, Header, Icon3D, IconButton, Rise, Screen, SectionTitle, T, Tap } from "../components/ui";
+import { AiCard } from "../components/AiCard";
+import { GuidedFlow, ResultList } from "../components/GuidedFlow";
+import { Bar, Button, Card, Field, Header, Icon3D, IconButton, Rise, Screen, SectionTitle, Segmented, T, Tap } from "../components/ui";
 import { useTheme } from "../lib/AppContext";
 import { go } from "../lib/nav";
 
@@ -11,8 +13,51 @@ const EXAMPLE = {
   criteria: [{ name: "Salary", weight: 3 }, { name: "Growth", weight: 3 }, { name: "Work-life balance", weight: 2 }]
 };
 
-// Weighted decision matrix: score each option 1–5 on what matters; weights decide the winner.
 export default function Decisions() {
+  const [mode, setMode] = useState("lumi");
+  return (
+    <Screen>
+      <Header title="Decisions" />
+      <Segmented label="How to decide" value={mode} onChange={setMode} options={[{ value: "lumi", label: "Ask Lumi" }, { value: "matrix", label: "Score options" }]} />
+      {mode === "lumi" ? (
+        <GuidedFlow
+          kind="decision"
+          title="Decide with Lumi"
+          intro="Lumi asks a few questions, digs into your answers, then gives you one clear recommendation."
+          placeholder="What are you deciding?"
+          starters={["Should I change jobs?", "Should I move cities?", "Should I start a business?", "Should I buy a car?"]}
+          historyTitle="Past decisions"
+          renderResult={(r) => <DecisionResult r={r} />}
+        />
+      ) : (
+        <Matrix />
+      )}
+    </Screen>
+  );
+}
+
+function DecisionResult({ r }) {
+  const t = useTheme();
+  return (
+    <AiCard title="Lumi's answer">
+      <T v="h2" serif style={{ lineHeight: 30 }}>{r.recommendation}</T>
+      <View style={{ gap: 6 }}>
+        <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+          <T v="tiny" muted style={{ fontWeight: "700" }}>Confidence</T>
+          <T v="tiny" style={{ fontWeight: "800" }} color={t.ink}>{r.confidence}%</T>
+        </View>
+        <Bar value={r.confidence} height={6} delay={0} color={t.ink} />
+      </View>
+      <T v="small" style={{ lineHeight: 21 }}>{r.summary}</T>
+      <ResultList icon="check" title="Why" items={r.reasons} color={t.good} />
+      <ResultList icon="alert" title="Watch out for" items={r.risks} color={t.c2} />
+      <ResultList icon="arrowRight" title="Next steps" items={r.next_steps} />
+    </AiCard>
+  );
+}
+
+// Weighted decision matrix: score each option 1–5 on what matters; weights decide the winner.
+function Matrix() {
   const t = useTheme();
   const [question, setQuestion] = useState("");
   const [options, setOptions] = useState(["", ""]);
@@ -46,15 +91,15 @@ export default function Decisions() {
   const close = results.length > 1 && winner.score - results[1].score < 0.05;
 
   return (
-    <Screen>
-      <Header title="Decisions" right={<IconButton label="Start over" onPress={reset}><Icon name="refresh" color={t.text} size={17} /></IconButton>} />
+    <View style={{ gap: 14 }}>
       <Rise>
         <Card style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
           <Icon3D name="scale" tone="orange" size={44} />
           <View style={{ flex: 1 }}>
-            <T v="h3">Decide with clarity</T>
+            <T v="h3">Score your options</T>
             <T v="tiny" muted style={{ fontWeight: "500" }}>List your options and what matters, then score each one.</T>
           </View>
+          <IconButton label="Start over" onPress={reset}><Icon name="refresh" color={t.text} size={17} /></IconButton>
         </Card>
       </Rise>
       <Field icon="help" placeholder="What are you deciding?" value={question} onChangeText={setQuestion} maxLength={100} accessibilityLabel="Decision question" />
@@ -122,6 +167,6 @@ export default function Decisions() {
           </Card>
         </Rise>
       )}
-    </Screen>
+    </View>
   );
 }
